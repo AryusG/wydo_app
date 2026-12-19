@@ -194,10 +194,6 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
         <g fill={INK} stroke={INK} strokeWidth={W * 2}>{head}</g>
         <g fill="#fff">{head}</g>
 
-        {/* the little creases where the eye bumps meet the face */}
-        <path d="M88 86 L88 92" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-        <path d="M112 87 L112 93" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-
         {/* hat: the guide's is the pirate bandana with crossed bones */}
         <Hat look={look} />
 
