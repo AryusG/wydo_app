@@ -12,12 +12,26 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {newId, useStore} from '../data/store';
 import {stageProgress} from '../data/access';
-import {AccessEditor} from './AccessEditor';
 import {CohortEditor} from './CohortEditor';
+import {StudentProfile, type ProfileTab} from './StudentProfile';
+import {enrolmentOf} from '../data/sales';
+import {certificatesOf} from '../data/record';
 
 export function StudentsPage({onPreview}: {onPreview: (studentId: string) => void}) {
   const {data, update, reset} = useStore();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const matches = data.students.filter(student => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const cohort = data.cohorts.find(c => c.id === student.cohortId)?.name ?? '';
+    return [student.name, student.email, student.parent?.name, student.parent?.email, cohort].some(v => v?.toLowerCase().includes(q));
+  });
+  const [profileTab, setProfileTab] = useState<ProfileTab>('access');
+  const open = (id: string, tab: ProfileTab) => {
+    setProfileTab(tab);
+    setEditingId(id);
+  };
   const [newCohort, setNewCohort] = useState('');
   const [cohortId, setCohortId] = useState<string | null>(null);
 
@@ -32,7 +46,7 @@ export function StudentsPage({onPreview}: {onPreview: (studentId: string) => voi
         stageIndex: 0, isOnboarded: false, completedLessonIds: [], justUnlockedStageIndex: null,
       });
     });
-    setEditingId(id);
+    open(id, 'contact');
   };
 
   return (
@@ -42,27 +56,36 @@ export function StudentsPage({onPreview}: {onPreview: (studentId: string) => voi
           <Heading level={1}>Students</Heading>
           <Button variant="primary" label="Add student" onClick={addStudent} />
         </HStack>
-        <Text color="secondary">Open Access to see exactly where a student is and change it. Changes to a real student ask you to type CHANGE first.</Text>
+        <Text color="secondary">Open a student for their access, progress and certificates, billing, and parent's details. Changes to a real student's access ask you to type CHANGE first.</Text>
+        <TextInput label="Search students" isLabelHidden placeholder="Search by name, email, parent or cohort" startIcon="search" hasClear value={query} onChange={setQuery} />
+        {matches.length === 0 && <Text color="secondary">No students match "{query.trim()}".</Text>}
         <List edge="flush">
-          {data.students.map(student => {
+          {matches.map(student => {
             const cohort = data.cohorts.find(c => c.id === student.cohortId)?.name ?? 'No cohort';
             const stage = data.stages[student.stageIndex]?.title || `Stage ${student.stageIndex + 1}`;
             const {done, total} = stageProgress(data, student);
             const where = student.isOnboarded ? `${stage} of ${data.stages.length} · ${done}/${total} lessons` : 'Not onboarded';
             const limited = student.courseAccess !== 'all' ? ' · limited courses' : '';
+            const enrolment = enrolmentOf(data, student.id);
+            const isWaiting = enrolment?.status === 'waiting' && !enrolment.cancelledAt;
+            const certs = certificatesOf(data, student.id).length;
+            const certText = certs ? ` · ${certs} certificate${certs === 1 ? '' : 's'}` : '';
             return (
               <Item
                 key={student.id}
                 label={student.name}
-                description={`${cohort} · ${where}${limited}`}
+                description={`${cohort} · ${where}${limited}${certText}`}
                 startContent={<Avatar name={student.name} size="md" tooltip={false} />}
                 endContent={
                   <HStack gap={2}>
                     <Button size="sm" variant="ghost" label="Preview" onClick={() => onPreview(student.id)} />
-                    <Button size="sm" label="Access" onClick={() => setEditingId(student.id)} />
+                    {isWaiting && (
+                      <Button size="sm" variant="ghost" label="Waiting to pay" onClick={() => open(student.id, 'billing')} />
+                    )}
+                    <Button size="sm" label="Profile" onClick={() => open(student.id, 'access')} />
                   </HStack>
                 }
-                onClick={() => setEditingId(student.id)}
+                onClick={() => open(student.id, 'access')}
               />
             );
           })}
@@ -116,18 +139,7 @@ export function StudentsPage({onPreview}: {onPreview: (studentId: string) => voi
         )}
       </Dialog>
 
-      <Dialog isOpen={editingId != null} onOpenChange={open => !open && setEditingId(null)} width={480} padding={5}>
-        {editingId && (
-          <VStack gap={5}>
-            <HStack hAlign="between" vAlign="center">
-              <Heading level={2}>Access for {data.students.find(s => s.id === editingId)?.name}</Heading>
-              <IconButton variant="ghost" label="Close" icon={<Icon icon="close" />} onClick={() => setEditingId(null)} />
-            </HStack>
-            <AccessEditor studentId={editingId} onRemoved={() => setEditingId(null)} />
-             <Button variant="ghost" label="Preview as this student" onClick={() => { const id = editingId; setEditingId(null); onPreview(id); }} />
-          </VStack>
-        )}
-      </Dialog>
+      <StudentProfile key={editingId ?? 'none'} studentId={editingId} initialTab={profileTab} onClose={() => setEditingId(null)} onPreview={onPreview} />
     </VStack>
   );
 }

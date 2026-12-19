@@ -9,13 +9,11 @@ import {Enrol} from './Enrol';
 import {Invite} from './Invite';
 import {Plans} from './Plans';
 import {Pricing} from './Pricing';
-import {Records} from './Records';
 
-type Section = 'enrol' | 'plans' | 'records' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'enrol' | 'plans' | 'invite' | 'pricing' | 'affiliates';
 const sections: {id: Section; label: string}[] = [
   {id: 'enrol', label: 'Add student'},
   {id: 'plans', label: 'Plans'},
-  {id: 'records', label: 'Records'},
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
@@ -29,7 +27,6 @@ export function AdminPage() {
     <>
       {section === 'enrol' && <Enrol />}
       {section === 'plans' && <Plans />}
-      {section === 'records' && <Records />}
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
       {section === 'affiliates' && <Affiliates />}
