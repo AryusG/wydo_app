@@ -1,14 +1,19 @@
 import {useState} from 'react';
-import {Layout, LayoutContent, LayoutFooter, LayoutHeader} from '@astryxdesign/core/Layout';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
-import {StatusDot} from '@astryxdesign/core/StatusDot';
-import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
+import {HStack, Stack} from '@astryxdesign/core/Stack';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Icon} from '@astryxdesign/core/Icon';
+import {AppShell} from '@astryxdesign/core/AppShell';
+import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
+import {Text} from '@astryxdesign/core/Text';
+import {Logo} from '../shared/Logo';
+import {Nova} from '../guide/Nova';
+import {firstName, lookOf} from '../data/access';
 import {findStudent, hasCommunity, visibleCourses} from '../data/access';
 import {useStore} from '../data/store';
 import {CommunityBoard} from '../shared/CommunityBoard';
-import {BellIcon, ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
+import {BellDotIcon, BellIcon, ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
 import {unreadCount} from '../data/notifications';
 import {NotificationsTab} from './NotificationsTab';
 import {ClassroomTab} from './ClassroomTab';
@@ -38,6 +43,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   const [isJourneyOpen, setIsJourneyOpen] = useState(false);
   const [isRecordOpen, setIsRecordOpen] = useState(false);
   const isWide = useMediaQuery('(min-width: 768px)');
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const student = findStudent(data, studentId);
   if (!student) return null;
 
@@ -89,55 +95,74 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   const unread = unreadCount(data, student);
   const current = tabs.some(t => t.id === tab) ? tab : 'today';
 
-  const tabList = (
-    <TabList value={current} onChange={value => setTab(value as TabId)} layout={isWide ? 'hug' : 'fill'} size="lg" hasDivider={false}>
-      {tabs.map(t => (
-        <Tab
-          key={t.id}
-          value={t.id}
-          label={t.label}
-          isLabelHidden={!isWide && tabs.length > 3}
-          icon={<Icon icon={t.icon} size="lg" />}
-          endContent={t.id === 'alerts' && unread > 0 && current !== 'alerts' ? <StatusDot variant="error" label={`${unread} new`} /> : undefined}
-        />
-      ))}
-    </TabList>
+  const body = (
+    <Stack key={current} className="wydo-in-up">
+      {current === 'today' && <TodayTab student={student} isWide={isDesktop} onStart={setLessonId} onOpenJourney={() => setIsJourneyOpen(true)} />}
+      {current === 'classroom' && <ClassroomTab student={student} onOpenLesson={setLessonId} />}
+      {current === 'calendar' && <CalendarTab student={student} />}
+      {current === 'community' && (
+        <Stack paddingBlockStart={2}>
+          <CommunityBoard viewerId={student.id} cohort={student.cohortId} />
+        </Stack>
+      )}
+      {current === 'alerts' && <NotificationsTab student={student} onGo={target => (target === 'journey' ? setIsJourneyOpen(true) : setTab(target))} />}
+    </Stack>
   );
+
+  // Desktop and tablet: a full-width top bar, like the admin view, and roomier content.
+  if (isWide) {
+    const width = (current === 'today' && isDesktop) || current === 'classroom' ? 1040 : current === 'today' ? 640 : current === 'alerts' ? 680 : 760;
+    return (
+      <AppShell
+        variant="surface"
+        banner={previewBar ?? undefined}
+        topNav={
+          <TopNav
+            heading={<TopNavHeading logo={<Logo />} logoLabel="Cello Accelerator" />}
+            centerContent={tabs.map(t => (
+              <TopNavItem
+                key={t.id}
+                label={t.id === 'alerts' && unread > 0 && current !== 'alerts' ? `Notifications, ${unread} new` : t.label}
+                isIconOnly={t.id === 'alerts'}
+                icon={<Icon icon={t.id === 'alerts' && unread > 0 && current !== 'alerts' ? BellDotIcon : t.icon} />}
+                isSelected={current === t.id}
+                onClick={() => setTab(t.id)}
+              />
+            ))}
+            endContent={
+              <HStack gap={2} vAlign="center">
+                <Nova look={lookOf(student)} isHeadOnly isStill size={36} />
+                <Text weight="semibold">{firstName(student.name)}</Text>
+              </HStack>
+            }
+          />
+        }
+      >
+        <Layout contentWidth={width} content={<LayoutContent padding={8}>{body}</LayoutContent>} />
+      </AppShell>
+    );
+  }
 
   return (
     <Layout
-      contentWidth={isWide ? 640 : 520}
-      header={
-        isWide ? (
-          <LayoutHeader padding={3}>
-            <VStack gap={2}>
-              {previewBar}
-              <HStack hAlign="center">{tabList}</HStack>
-            </VStack>
-          </LayoutHeader>
-        ) : (previewBar ?? undefined)
-      }
-      content={
-        <LayoutContent padding={isWide ? 8 : 5}>
-          <Stack key={current} className="wydo-in-up">
-            {current === 'today' && <TodayTab student={student} onStart={setLessonId} onOpenJourney={() => setIsJourneyOpen(true)} />}
-            {current === 'classroom' && <ClassroomTab student={student} onOpenLesson={setLessonId} />}
-            {current === 'calendar' && <CalendarTab student={student} />}
-            {current === 'community' && (
-              <Stack paddingBlockStart={2}>
-                <CommunityBoard viewerId={student.id} cohort={student.cohortId} />
-              </Stack>
-            )}
-            {current === 'alerts' && (
-              <NotificationsTab
-                student={student}
-                onGo={target => (target === 'journey' ? setIsJourneyOpen(true) : setTab(target))}
+      contentWidth={520}
+      header={previewBar ?? undefined}
+      content={<LayoutContent padding={5}>{body}</LayoutContent>}
+      footer={
+        <LayoutFooter padding={3} className="student-tabbar">
+          <TabList value={current} onChange={value => setTab(value as TabId)} layout="fill" size="lg" hasDivider={false}>
+            {tabs.map(t => (
+              <Tab
+                key={t.id}
+                value={t.id}
+                label={t.label}
+                isLabelHidden={tabs.length > 3}
+                icon={<Icon icon={t.id === 'alerts' && unread > 0 && current !== 'alerts' ? BellDotIcon : t.icon} size="lg" />}
               />
-            )}
-          </Stack>
-        </LayoutContent>
+            ))}
+          </TabList>
+        </LayoutFooter>
       }
-      footer={isWide ? undefined : <LayoutFooter padding={3} className="student-tabbar">{tabList}</LayoutFooter>}
     />
   );
 }

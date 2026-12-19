@@ -178,3 +178,24 @@ export function BellIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** The bell with a dot, for when there's something new. */
+export function BellDotIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+      <circle cx="18.5" cy="5.5" r="3.5" fill="var(--color-error, currentColor)" stroke="var(--color-background-body)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** A folded map, for the tree of what a lesson is built on. */
+export function MapIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z" />
+      <path d="M9 4v14M15 6v14" />
+    </svg>
+  );
+}
