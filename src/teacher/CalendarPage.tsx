@@ -5,6 +5,7 @@ import {Dialog} from '@astryxdesign/core/Dialog';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Item} from '@astryxdesign/core/Item';
 import {List} from '@astryxdesign/core/List';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -12,20 +13,22 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {newId, useStore} from '../data/store';
 import type {CallEvent} from '../data/types';
+import {MonthView} from '../shared/MonthView';
 import {countdown, eventsFor, isOver, kindLabel, toLocalIso, whenText} from '../shared/calendar';
 
 /** Plan live calls. Students see the ones meant for them in their Calendar tab. */
 export function CalendarPage() {
   const {data, update} = useStore();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [view, setView] = useState<'list' | 'month'>('list');
   const all = eventsFor(data, 'all');
   const upcoming = all.filter(e => !isOver(e));
   const past = all.filter(e => isOver(e)).reverse();
   const editing = data.events.find(e => e.id === editingId);
   const audience = (e: CallEvent) => (e.cohortId ? data.cohorts.find(c => c.id === e.cohortId)?.name ?? 'A cohort' : 'Everyone');
 
-  const addCall = () => {
-    const start = new Date(Date.now() + 2 * 864e5);
+  const addCall = (on?: Date) => {
+    const start = on ? new Date(on) : new Date(Date.now() + 2 * 864e5);
     start.setHours(19, 0, 0, 0);
     const id = newId('e');
     update(d => void d.events.push({id, title: 'Q&A call', kind: 'qa', description: '', startsAt: start.getTime(), minutes: 60, link: '', cohortId: null}));
@@ -44,23 +47,52 @@ export function CalendarPage() {
           <Heading level={1}>Calendar</Heading>
           <Text color="secondary">Q&A calls, masterclasses and cohort calls.</Text>
         </VStack>
-        <Button variant="primary" label="Add call" onClick={addCall} />
+        <Button variant="primary" label="Add call" onClick={() => addCall()} />
       </HStack>
-      <List edge="outset">
-        {upcoming.map(e => (
-          <Item key={e.id} label={e.title} description={`${kindLabel[e.kind]} · ${whenText(e)} · ${audience(e)}`} endContent={<Text type="supporting" color="secondary">{countdown(e)}</Text>} onClick={() => setEditingId(e.id)} />
-        ))}
-      </List>
-      {upcoming.length === 0 && <Text color="secondary">Nothing planned. Add your next call.</Text>}
-      {past.length > 0 && (
-        <VStack gap={2}>
-          <Text weight="semibold" color="secondary">Past calls</Text>
-          <List edge="outset" density="compact">
-            {past.map(e => (
-              <Item key={e.id} label={e.title} description={whenText(e)} onClick={() => setEditingId(e.id)} />
-            ))}
-          </List>
-        </VStack>
+      <SegmentedControl label="View" value={view} onChange={v => setView(v as 'list' | 'month')}>
+        <SegmentedControlItem value="list" label="List" />
+        <SegmentedControlItem value="month" label="Month" />
+      </SegmentedControl>
+      {view === 'month' ? (
+        <MonthView
+          events={all}
+          renderDay={(date, dayEvents) => (
+            <VStack gap={2}>
+              <HStack hAlign="between" vAlign="center">
+                <Text weight="semibold">{date.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'})}</Text>
+                <Button size="sm" label="Add call this day" onClick={() => addCall(date)} />
+              </HStack>
+              {dayEvents.length === 0 ? (
+                <Text color="secondary">No calls this day.</Text>
+              ) : (
+                <List edge="outset">
+                  {dayEvents.map(e => (
+                    <Item key={e.id} label={e.title} description={`${kindLabel[e.kind]} · ${whenText(e)} · ${audience(e)}`} endContent={<Text type="supporting" color="secondary">{countdown(e)}</Text>} onClick={() => setEditingId(e.id)} />
+                  ))}
+                </List>
+              )}
+            </VStack>
+          )}
+        />
+      ) : (
+        <>
+        <List edge="outset">
+          {upcoming.map(e => (
+            <Item key={e.id} label={e.title} description={`${kindLabel[e.kind]} · ${whenText(e)} · ${audience(e)}`} endContent={<Text type="supporting" color="secondary">{countdown(e)}</Text>} onClick={() => setEditingId(e.id)} />
+          ))}
+        </List>
+        {upcoming.length === 0 && <Text color="secondary">Nothing planned. Add your next call.</Text>}
+        {past.length > 0 && (
+          <VStack gap={2}>
+            <Text weight="semibold" color="secondary">Past calls</Text>
+            <List edge="outset" density="compact">
+              {past.map(e => (
+                <Item key={e.id} label={e.title} description={whenText(e)} onClick={() => setEditingId(e.id)} />
+              ))}
+            </List>
+          </VStack>
+        )}
+        </>
       )}
       <Dialog isOpen={editing != null} onOpenChange={open => !open && setEditingId(null)} width={480} padding={5} purpose="form">
         {editing && (
