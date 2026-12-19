@@ -12,5 +12,5 @@ export const welcome = {
 
 /** The guide character who walks beside every student. */
 export const guide = {
-  name: 'Nova',
+  name: 'Your guide',
 };

@@ -74,6 +74,10 @@ function Hat({look}: {look: Look}) {
 }
 
 const INK = '#111111';
+/** Frog greens: skin, its darker spots, and the pale belly. */
+const SKIN = '#A6DB86';
+const SPOT = '#7DBF5E';
+const BELLY = '#E8F6DC';
 const W = 7; // ink line weight
 
 /**
@@ -91,9 +95,9 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
   // The head outline is drawn twice: thick ink underneath, white on top, so the bumps merge into one shape.
   const head = (
     <>
-      <ellipse cx="102" cy="110" rx="74" ry="50" />
-      <circle cx="64" cy="74" r="28" />
-      <circle cx="140" cy="78" r="29" />
+      <ellipse cx="102" cy="112" rx="80" ry="48" />
+      <circle cx="62" cy="72" r="30" />
+      <circle cx="142" cy="74" r="30" />
     </>
   );
 
@@ -124,17 +128,21 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
   const eyes =
     mood === 'proud' ? (
       <>
-        <path d="M48 80 Q56 72 64 80" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
-        <path d="M142 86 Q150 78 158 86" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+        <path d="M48 82 Q58 72 68 82" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+        <path d="M136 84 Q146 74 156 84" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
       </>
     ) : (
       <g transform={`translate(${gaze.x} ${gaze.y})`}>
-        <ellipse cx="56" cy="78" rx="6.5" ry="7.5" fill={INK} />
-        <ellipse cx="150" cy="84" rx="6.5" ry="7.5" fill={INK} />
+        <circle cx="58" cy="80" r="14" fill="#fff" stroke={INK} strokeWidth="4" />
+        <circle cx="146" cy="82" r="14" fill="#fff" stroke={INK} strokeWidth="4" />
+        <circle cx="59" cy="81" r="7.5" fill={INK} />
+        <circle cx="145" cy="83" r="7.5" fill={INK} />
+        <circle cx="62" cy="78" r="2.4" fill="#fff" />
+        <circle cx="148" cy="80" r="2.4" fill="#fff" />
         {mood === 'believe' && (
           <>
-            <path d="M46 66 L64 70" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-            <path d="M140 72 L158 68" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+            <path d="M44 62 L68 66" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+            <path d="M136 68 L160 64" stroke={INK} strokeWidth="4" strokeLinecap="round" />
           </>
         )}
       </g>
@@ -166,8 +174,8 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
         {/* legs and feet */}
         <path d="M86 226 L84 244" stroke={INK} strokeWidth={W - 2} strokeLinecap="round" />
         <path d="M114 226 L116 244" stroke={INK} strokeWidth={W - 2} strokeLinecap="round" />
-        <ellipse cx="80" cy="246" rx="10" ry="5" fill="#fff" stroke={INK} strokeWidth="4" />
-        <ellipse cx="120" cy="246" rx="10" ry="5" fill="#fff" stroke={INK} strokeWidth="4" />
+        <path d="M66 249 Q70 238 82 240 Q94 238 96 249 Q90 245 87 250 Q83 245 80 250 Q76 245 72 250 Q70 245 66 249 Z" fill={SKIN} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+        <path d="M104 249 Q106 238 118 240 Q130 238 134 249 Q130 245 128 250 Q124 245 120 250 Q117 245 113 250 Q110 245 104 249 Z" fill={SKIN} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
 
         {/* arms */}
         <g className="nova-arm-left">
@@ -178,7 +186,8 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
         </g>
 
         {/* body */}
-        <ellipse cx="100" cy="196" rx="34" ry="34" fill="#fff" stroke={INK} strokeWidth={W} />
+        <ellipse cx="100" cy="198" rx="38" ry="33" fill={SKIN} stroke={INK} strokeWidth={W} />
+        <ellipse cx="100" cy="204" rx="24" ry="20" fill={BELLY} />
           </>
         )}
 
@@ -192,7 +201,13 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
 
         {/* head: ink, then paper */}
         <g fill={INK} stroke={INK} strokeWidth={W * 2}>{head}</g>
-        <g fill="#fff">{head}</g>
+        <g fill={SKIN}>{head}</g>
+        {/* a few spots on the skin */}
+        <g fill={SPOT}>
+          <ellipse cx="36" cy="120" rx="6" ry="4.5" />
+          <ellipse cx="170" cy="122" rx="5" ry="4" />
+          <ellipse cx="46" cy="136" rx="3.5" ry="3" />
+        </g>
 
 
         {/* hat: the guide's is the pirate bandana with crossed bones */}
@@ -201,10 +216,9 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
         {/* eyes */}
         <g className="nova-eyes">{eyes}</g>
 
-        {/* nose: a small rounded bump with two nostrils, as in the cover drawing */}
-        <path d="M94.5 103 Q95.5 96 100 96 Q104.5 96 105.5 103" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
-        <circle cx="97.8" cy="102" r="1.7" fill={INK} />
-        <circle cx="102.2" cy="102" r="1.7" fill={INK} />
+        {/* nostrils: two little dots, like a frog's */}
+        <ellipse cx="95" cy="101" rx="2" ry="1.6" fill={INK} />
+        <ellipse cx="107" cy="101" rx="2" ry="1.6" fill={INK} />
 
         {/* rosy cheeks */}
         <ellipse cx="52" cy="108" rx="11" ry="6" fill="#FF8A95" opacity="0.5" filter={`url(#${blushId})`} />
