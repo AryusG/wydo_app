@@ -1,0 +1,200 @@
+import {useState} from 'react';
+import {BottomSheet} from '@astryxdesign/core/BottomSheet';
+import {Button} from '@astryxdesign/core/Button';
+import {Heading} from '@astryxdesign/core/Heading';
+import {Icon} from '@astryxdesign/core/Icon';
+import {Item} from '@astryxdesign/core/Item';
+import {List} from '@astryxdesign/core/List';
+import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {VStack} from '@astryxdesign/core/Stack';
+import {Text} from '@astryxdesign/core/Text';
+import {findLesson, lessonsOf, stageProgress} from '../data/access';
+import {useStore} from '../data/store';
+import type {Lesson, Student} from '../data/types';
+import {Confetti} from '../guide/Confetti';
+import {Guide} from '../guide/Guide';
+import {pick, voice} from '../guide/voice';
+import {LessonView} from '../shared/LessonView';
+import {checksIn} from '../shared/Blocks';
+import {hasPlayableEnd} from '../shared/VideoPlayer';
+import {plainText} from '../shared/richText';
+import {FocusScreen} from './FocusScreen';
+
+type Phase = 'lesson' | 'reflect' | 'nailed' | 'tricky' | 'lost' | 'done';
+
+/**
+ * One lesson in focus. Then Nova asks how it went, and an honest "I'm lost"
+ * is treated as a good thing: it points to the sub-topics, or another go.
+ * A struggling student can go deeper into a sub-topic and come back up.
+ */
+export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Student; lessonId: string; isPreview: boolean; onExit: () => void}) {
+  const {data, completeLesson, updateStudent} = useStore();
+  const [trail, setTrail] = useState<string[]>([lessonId]);
+  const [cameBack, setCameBack] = useState(false);
+  const [direction, setDirection] = useState<'forward' | 'back' | 'up'>('forward');
+  const [watched, setWatched] = useState<string[]>([]);
+  const [passedChecks, setPassedChecks] = useState<string[]>([]);
+  const [isDeeperOpen, setIsDeeperOpen] = useState(false);
+  const [phase, setPhase] = useState<Phase>('lesson');
+  const [stageBefore] = useState(student.stageIndex);
+
+  const currentId = trail[trail.length - 1];
+  const found = findLesson(data.courses, currentId);
+  if (!found) return null;
+  const {course, lesson} = found;
+  const parentId = trail.length > 1 ? trail[trail.length - 2] : undefined;
+  const parent = parentId ? findLesson(data.courses, parentId)?.lesson : undefined;
+  const isSubTopic = parent != null;
+  const subTopics: Lesson[] = lesson.children ?? [];
+  const courseLessons = lessonsOf(course);
+  const index = courseLessons.findIndex(l => l.id === lesson.id);
+
+  const markStruggle = () =>
+    updateStudent(student.id, s => {
+      const top = trail[0];
+      s.struggledLessonIds = [...new Set([...(s.struggledLessonIds ?? []), top])];
+    });
+  const goTo = (next: Phase, dir: 'forward' | 'back' | 'up' = 'forward') => {
+    setDirection(dir);
+    setPhase(next);
+  };
+  const goDeeper = (sub: Lesson) => {
+    markStruggle();
+    setIsDeeperOpen(false);
+    setCameBack(false);
+    setDirection('forward');
+    setPhase('lesson');
+    setTrail(t => [...t, sub.id]);
+  };
+  const goUp = () => {
+    setDirection('back');
+    setCameBack(true);
+    setTrail(t => t.slice(0, -1));
+  };
+
+  const deeperSheet = (
+    <BottomSheet label="Go deeper" isOpen={isDeeperOpen} onOpenChange={setIsDeeperOpen} height="hug" padding={5}>
+      <VStack gap={5}>
+        <Guide mood="believe" line={voice.goDeeper} />
+        <List edge="flush">
+          {subTopics.map(sub => (
+            <Item
+              key={sub.id}
+              label={sub.title}
+              description={plainText(sub.body) || undefined}
+              startContent={student.completedLessonIds.includes(sub.id) ? <Icon icon="success" color="success" /> : undefined}
+              endContent={<Icon icon="chevronRight" color="secondary" />}
+              onClick={() => goDeeper(sub)}
+            />
+          ))}
+        </List>
+      </VStack>
+    </BottomSheet>
+  );
+  const deeperButton = subTopics.length > 0 ? <Button variant="ghost" width="100%" label="Struggling? Go deeper" onClick={() => setIsDeeperOpen(true)} /> : undefined;
+
+  const finish = () => {
+    completeLesson(student.id, lesson.id);
+    goTo('done', 'up');
+  };
+
+  if (phase === 'reflect') {
+    return (
+      <FocusScreen screenKey="reflect" direction={direction} onBack={() => goTo('lesson', 'back')}>
+        <VStack gap={6} vAlign="center" minHeight="58dvh">
+          <Guide layout="stage" mood="think" line={voice.reflectAsk} />
+          <VStack gap={2} className="wydo-stagger">
+            <Button size="lg" width="100%" label="I nailed it" onClick={() => goTo('nailed')} />
+            <Button size="lg" width="100%" label="Some parts were tricky" onClick={() => { markStruggle(); goTo('tricky'); }} />
+            <Button size="lg" width="100%" label="Honestly, I'm lost" onClick={() => { markStruggle(); goTo('lost'); }} />
+          </VStack>
+        </VStack>
+      </FocusScreen>
+    );
+  }
+
+  if (phase === 'nailed' || phase === 'tricky' || phase === 'lost') {
+    const mood = phase === 'nailed' ? 'proud' : phase === 'tricky' ? 'think' : 'believe';
+    return (
+      <FocusScreen
+        screenKey={phase}
+        direction={direction}
+        onBack={() => goTo('reflect', 'back')}
+        primaryLabel={phase === 'nailed' ? 'Complete lesson' : subTopics.length > 0 ? 'Go deeper' : 'Try it again'}
+        onPrimary={() => (phase === 'nailed' ? finish() : subTopics.length > 0 ? setIsDeeperOpen(true) : goTo('lesson', 'back'))}
+        footerExtra={
+          phase === 'nailed' ? undefined : (
+            <VStack gap={1}>
+              {subTopics.length > 0 && <Button variant="ghost" width="100%" label="Try it again first" onClick={() => goTo('lesson', 'back')} />}
+              <Button variant="ghost" width="100%" label="Keep going anyway" onClick={finish} />
+            </VStack>
+          )
+        }
+      >
+        <VStack gap={6} vAlign="center" minHeight="58dvh">
+          <Guide layout="stage" mood={mood} line={voice.reflect[phase]} />
+        </VStack>
+        {deeperSheet}
+      </FocusScreen>
+    );
+  }
+
+  if (phase === 'done') {
+    // Once a stage passes, the student is already in the next one; show the stage they just finished as full.
+    const passedStage = student.stageIndex > stageBefore;
+    const {done, total} = passedStage ? {done: 1, total: 1} : stageProgress(data, student);
+    const stage = data.stages[stageBefore];
+    return (
+      <FocusScreen screenKey="done" direction="up" primaryLabel="Continue" onPrimary={onExit}>
+        <Confetti />
+        <VStack gap={5} vAlign="center" hAlign="center" minHeight="58dvh">
+          <Heading level={1} justify="center">Lesson complete</Heading>
+          <Guide layout="stage" mood="cheer" line={pick(voice.complete, lesson.id)} size={128} />
+          <VStack gap={2} width="100%" maxWidth={320}>
+            <ProgressBar label={stage ? `${stage.title} progress` : 'Progress'} value={total ? Math.round((done / total) * 100) : 100} variant="success" />
+            <Text color="secondary" justify="center">
+              {passedStage ? `You've finished ${stage?.title ?? 'this stage'}.` : `${done} of ${total} done in ${stage?.title ?? 'this stage'}.`}
+            </Text>
+          </VStack>
+        </VStack>
+      </FocusScreen>
+    );
+  }
+
+  const wasDone = student.completedLessonIds.includes(lesson.id);
+  const hasWatched = watched.includes(lesson.id);
+  // Sub-topics are help, not homework: never gate the way back up.
+  const mustWatch = !isSubTopic && !wasDone && !!lesson.videoUrl && hasPlayableEnd(lesson.videoUrl) && !hasWatched;
+  const checks = checksIn(lesson.blocks);
+  const mustPass = !isSubTopic && !wasDone && checks.some(id => !passedChecks.includes(id));
+  const guideLine = isSubTopic ? voice.subTopic : cameBack ? voice.backUp : null;
+
+  return (
+    <FocusScreen
+      screenKey={`lesson-${currentId}`}
+      direction={direction}
+      progress={isSubTopic ? undefined : (index + (wasDone ? 1 : 0.5)) / Math.max(courseLessons.length, 1)}
+      onClose={isSubTopic ? undefined : onExit}
+      onBack={isSubTopic ? goUp : undefined}
+      primaryLabel={isSubTopic ? `Back to ${parent?.title || 'lesson'}` : mustWatch ? 'Watch to continue' : mustPass ? 'Pass the check to continue' : wasDone ? 'Back' : 'Continue'}
+      isPrimaryDisabled={mustWatch || mustPass}
+      onPrimary={() => {
+        if (isSubTopic) {
+          completeLesson(student.id, lesson.id);
+          return goUp();
+        }
+        if (wasDone) return onExit();
+        goTo('reflect');
+      }}
+      secondaryLabel={isPreview && mustWatch ? 'Skip video (preview only)' : undefined}
+      onSecondary={() => setWatched(w => [...w, lesson.id])}
+      footerExtra={deeperButton}
+    >
+      <VStack gap={6} paddingBlockStart={2}>
+        {guideLine && <Guide mood={isSubTopic ? 'believe' : 'wave'} line={guideLine} />}
+        <LessonView course={course} lesson={lesson} parent={parent} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} />
+      </VStack>
+      {deeperSheet}
+    </FocusScreen>
+  );
+}

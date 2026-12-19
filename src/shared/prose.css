@@ -1,0 +1,28 @@
+/* Typography for lesson text, shared by the editor and the student view. */
+.wydo-prose { color: var(--color-text-primary); font-size: 1.0625rem; line-height: 1.6; overflow-wrap: anywhere; }
+.wydo-prose > * { margin: 0 0 0.75em; }
+.wydo-prose > *:last-child { margin-bottom: 0; }
+.wydo-prose h2 { font-size: 1.5rem; line-height: 1.25; font-weight: 700; margin-top: 0.6em; }
+.wydo-prose h3 { font-size: 1.2rem; line-height: 1.3; font-weight: 650; margin-top: 0.5em; }
+.wydo-prose ul, .wydo-prose ol { padding-inline-start: 1.4em; }
+.wydo-prose li { margin: 0.2em 0; }
+.wydo-prose blockquote { padding-inline-start: 1em; border-inline-start: 3px solid var(--color-accent); color: var(--color-text-secondary); }
+.wydo-prose a { color: var(--color-text-accent); text-decoration: underline; }
+.wydo-prose img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-container); }
+.wydo-prose hr { border: 0; height: 1px; background: var(--color-border-emphasized); margin: 1.25em 0; }
+.wydo-prose code { font-family: ui-monospace, monospace; background: var(--color-background-muted); padding: 0.1em 0.35em; border-radius: var(--radius-inner); }
+
+/* The writing surface: no box, just a soft focus wash so it feels like paper. */
+.wydo-editable { outline: none; border-radius: var(--radius-element); padding: 0.25em 0; }
+.wydo-editable:empty::before { content: attr(data-placeholder); color: var(--color-text-secondary); opacity: 0.6; }
+.wydo-toolbar { position: sticky; top: 0; z-index: 1; background: var(--color-background-card); }
+
+/* Course cards: a soft wash instead of a grey block. */
+.course-cover { background: linear-gradient(135deg, var(--color-accent-muted), color-mix(in srgb, var(--color-accent) 4%, transparent)); }
+.course-new { border: 1.5px dashed var(--color-border-emphasized); }
+
+/* Custom code blocks */
+.wydo-embed { display: block; width: 100%; border: 0; border-radius: inherit; background: white; }
+.wydo-code textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
+.wydo-prose ul, .wydo-editable ul { list-style: disc; }
+.wydo-prose ol, .wydo-editable ol { list-style: decimal; }

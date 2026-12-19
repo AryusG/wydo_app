@@ -6,3 +6,10 @@ html,
 body {
   background-color: var(--color-background-body);
 }
+
+/* Let full-screen layouts (student view) fill the viewport so their footers pin to the bottom. */
+html,
+body,
+#root {
+  height: 100%;
+}
