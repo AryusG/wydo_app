@@ -1,10 +1,10 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
-import {isStagePassed} from './access';
+import {findStudent, isStagePassed} from './access';
 import {issueOutcomeCertificate} from './record';
 import {seedData} from './seed';
 import type {AppData, Student} from './types';
 
-const STORAGE_KEY = 'wydo-community-v9';
+const STORAGE_KEY = 'wydo-community-v10';
 
 function load(): AppData {
   try {
@@ -56,7 +56,7 @@ export function StoreProvider({children}: {children: ReactNode}) {
   const updateStudent = useCallback(
     (id: string, recipe: (student: Student) => void) =>
       update(draft => {
-        const student = draft.students.find(s => s.id === id);
+        const student = findStudent(draft, id);
         if (student) recipe(student);
       }),
     [update],
@@ -65,14 +65,14 @@ export function StoreProvider({children}: {children: ReactNode}) {
   const completeLesson = useCallback(
     (studentId: string, lessonId: string) =>
       update(draft => {
-        const student = draft.students.find(s => s.id === studentId);
+        const student = findStudent(draft, studentId);
         if (!student) return;
         const now = Date.now();
         if (!student.completedLessonIds.includes(lessonId)) {
           student.completedLessonIds.push(lessonId);
           student.completedAt = {...student.completedAt, [lessonId]: now};
         }
-        draft.activity.push({studentId, at: now, kind: 'lesson'});
+        if (!student.isExample) draft.activity.push({studentId, at: now, kind: 'lesson'});
         if (!isStagePassed(draft, student)) return;
         const stage = draft.stages[student.stageIndex];
         if (stage && !student.stagePassedAt?.[stage.id]) student.stagePassedAt = {...student.stagePassedAt, [stage.id]: now};

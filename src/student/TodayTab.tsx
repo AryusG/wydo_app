@@ -12,6 +12,7 @@ import type {Lesson, Student} from '../data/types';
 import {Guide} from '../guide/Guide';
 import {pick, voice} from '../guide/voice';
 import {LockIcon, PlayIcon} from '../shared/icons';
+import {ExtraHelp} from './ExtraHelp';
 import {JourneyStrip} from './Journey';
 
 /**
@@ -34,7 +35,7 @@ export function TodayTab({student, onStart, onOpenJourney}: {student: Student; o
     : struggled ? voice.todayAfterStruggle(next.lesson.title) : pick(voice.today, `${student.id}${today}${done}`);
 
   return (
-    <VStack gap={6} paddingBlockStart={2} className="wydo-stagger">
+    <VStack gap={8} paddingBlockStart={2} className="wydo-stagger">
       <Guide mood={struggled ? 'believe' : next ? 'happy' : 'proud'} line={line} />
       <JourneyStrip student={student} onOpen={onOpenJourney} />
       <VStack gap={2}>
@@ -83,6 +84,7 @@ export function TodayTab({student, onStart, onOpenJourney}: {student: Student; o
       {next && (
         <Button variant="primary" size="lg" width="100%" label={done === 0 ? `Start: ${next.lesson.title}` : `Continue: ${next.lesson.title}`} onClick={() => onStart(next.lesson.id)} />
       )}
+      <ExtraHelp student={student} />
     </VStack>
   );
 }

@@ -105,7 +105,7 @@ export const seedData: AppData = {
               ],
               children: [
                 {...subTopic('c1l1a', '1.1'), children: [subTopic('c1l1a1', '1.1.1')]},
-                subTopic('c1l1b', '1.2'),
+                {...subTopic('c1l1b', '1.2'), children: [subTopic('c1l1b1', '1.2.1'), {...subTopic('c1l1b2', '1.2.2'), children: [subTopic('c1l1b2a', '1.2.2.1')]}]},
               ],
             },
             {
@@ -190,6 +190,10 @@ export const seedData: AppData = {
       look: {hat: 'none', color: 'ink', hair: 'none'},
     },
   ],
+  exampleStudent: {
+    id: 'example', name: 'Example student', isExample: true, cohortId: 'k1', courseAccess: 'all', hasCommunity: true,
+    stageIndex: 0, isOnboarded: false, completedLessonIds: [], justUnlockedStageIndex: null,
+  },
   spaces: [
     {id: 'sp1', name: 'Announcements', description: 'News from your teacher.', cohortId: null},
     {id: 'sp2', name: 'General', description: 'Say hello and share your wins.', cohortId: null},

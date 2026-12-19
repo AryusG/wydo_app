@@ -33,7 +33,7 @@ export function Records() {
     <VStack gap={8}>
       <VStack gap={1}>
         <Heading level={1}>Records</Heading>
-        <Text color="secondary">Each student's transcript, and their certificates. Reaching the outcome issues one on its own. You can issue others by hand.</Text>
+        <Text color="secondary">Each student's progress, and their certificates. Reaching the outcome issues one on its own. You can issue others by hand.</Text>
       </VStack>
 
       <VStack gap={3}>
@@ -139,7 +139,7 @@ function StudentRecord({student, onClose, onView}: {student: Student; onClose: (
       </VStack>
 
       <VStack gap={3}>
-        <Heading level={3}>Transcript</Heading>
+        <Heading level={3}>Progress</Heading>
         <Transcript student={student} />
       </VStack>
     </VStack>

@@ -33,7 +33,7 @@ export function RecordScreen({student, onClose}: {student: Student; onClose: () 
           )}
         </VStack>
         <VStack gap={3}>
-          <Heading level={2}>Transcript</Heading>
+          <Heading level={2}>Progress</Heading>
           <Transcript student={student} />
         </VStack>
       </VStack>

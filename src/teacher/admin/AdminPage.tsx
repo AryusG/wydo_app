@@ -2,30 +2,33 @@ import {useState} from 'react';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {Item} from '@astryxdesign/core/Item';
 import {List} from '@astryxdesign/core/List';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Affiliates} from './Affiliates';
-import {Dashboard} from './Dashboard';
+import {Enrol} from './Enrol';
 import {Invite} from './Invite';
+import {Plans} from './Plans';
 import {Pricing} from './Pricing';
 import {Records} from './Records';
 
-type Section = 'dashboard' | 'records' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'enrol' | 'plans' | 'records' | 'invite' | 'pricing' | 'affiliates';
 const sections: {id: Section; label: string}[] = [
-  {id: 'dashboard', label: 'Dashboard'},
+  {id: 'enrol', label: 'Add student'},
+  {id: 'plans', label: 'Plans'},
   {id: 'records', label: 'Records'},
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
 ];
 
-/** Running the school: numbers, invite link, pricing and affiliates. A sidebar on wide screens. */
+/** Selling and enrolling: add a student on a call, plans, invite link, pricing and affiliates. A sidebar on wide screens. */
 export function AdminPage() {
-  const [section, setSection] = useState<Section>('dashboard');
+  const [section, setSection] = useState<Section>('enrol');
   const isWide = useMediaQuery('(min-width: 860px)');
   const body = (
     <>
-      {section === 'dashboard' && <Dashboard />}
+      {section === 'enrol' && <Enrol />}
+      {section === 'plans' && <Plans />}
       {section === 'records' && <Records />}
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
@@ -35,11 +38,7 @@ export function AdminPage() {
   if (!isWide) {
     return (
       <VStack gap={6}>
-        <SegmentedControl label="Admin section" layout="fill" size="sm" value={section} onChange={v => setSection(v as Section)}>
-          {sections.map(s => (
-            <SegmentedControlItem key={s.id} value={s.id} label={s.label} />
-          ))}
-        </SegmentedControl>
+        <Selector label="Sales section" isLabelHidden value={section} onChange={v => v && setSection(v as Section)} options={sections.map(s => ({value: s.id, label: s.label}))} />
         {body}
       </VStack>
     );

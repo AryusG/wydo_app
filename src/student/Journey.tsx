@@ -13,7 +13,8 @@ import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {firstName, lookOf, stageProgress} from '../data/access';
+import {firstName, lookOf, reachedOutcome, stageCourses, stageProgress} from '../data/access';
+import {CourseLessons} from './CoursesTab';
 import {newId, useStore} from '../data/store';
 import type {Stage, Student, Transformation} from '../data/types';
 import {hasReachedOutcome} from '../data/record';
@@ -75,10 +76,12 @@ export function JourneyStrip({student, onOpen}: {student: Student; onOpen: () =>
  * current stage is open; later ones stay locked, but you can see the wins
  * others shared there, and the outcome with real before-and-afters.
  */
-export function JourneyScreen({student, onClose, onOpenRecord}: {student: Student; onClose: () => void; onOpenRecord: () => void}) {
+export function JourneyScreen({student, onClose, onOpenLesson, onOpenRecord}: {student: Student; onClose: () => void; onOpenLesson: (lessonId: string) => void; onOpenRecord: () => void}) {
   const {data} = useStore();
   const [isSharingWin, setIsSharingWin] = useState(false);
   const [isSharingAfter, setIsSharingAfter] = useState(false);
+  const [openStage, setOpenStage] = useState<number | null>(null);
+  const madeIt = reachedOutcome(data);
   const shown = data.transformations.filter(t => t.isShown);
   const mine = data.transformations.filter(t => t.studentId === student.id && !t.isShown);
   const reached = hasReachedOutcome(data, student);
@@ -95,7 +98,7 @@ export function JourneyScreen({student, onClose, onOpenRecord}: {student: Studen
         </HStack>
         <VStack className="wydo-stagger">
           {data.stages.map((stage, i) => (
-            <StageRow key={stage.id} stage={stage} index={i} student={student} onShareWin={() => setIsSharingWin(true)} />
+            <StageRow key={stage.id} stage={stage} index={i} student={student} onShareWin={() => setIsSharingWin(true)} onOpen={() => setOpenStage(i)} />
           ))}
           <HStack gap={4} vAlign="start">
             <Node state="outcome" student={student} />
@@ -106,6 +109,12 @@ export function JourneyScreen({student, onClose, onOpenRecord}: {student: Studen
                   <Heading level={2}>{data.outcome.title}</Heading>
                   <Text color="secondary">{data.outcome.description}</Text>
                 </VStack>
+                <Card variant="muted" padding={4}>
+                  <HStack gap={3} vAlign="center">
+                    <Heading level={2}>{madeIt}</Heading>
+                    <Text color="secondary">{madeIt === 1 ? 'student has made it here' : 'students have made it here'}. You're next.</Text>
+                  </HStack>
+                </Card>
                 <Guide mood="believe" line={shown.length ? voice.outcome : voice.outcomeEmpty} />
                 {shown.map(t => (
                   <BeforeAfter key={t.id} t={t} />
@@ -120,13 +129,14 @@ export function JourneyScreen({student, onClose, onOpenRecord}: {student: Studen
           </HStack>
         </VStack>
       </VStack>
+      <StageSheet student={student} index={openStage} onClose={() => setOpenStage(null)} onOpenLesson={onOpenLesson} />
       <ShareWin student={student} isOpen={isSharingWin} onClose={() => setIsSharingWin(false)} />
       <ShareTransformation student={student} isOpen={isSharingAfter} onClose={() => setIsSharingAfter(false)} />
     </FocusScreen>
   );
 }
 
-function StageRow({stage, index, student, onShareWin}: {stage: Stage; index: number; student: Student; onShareWin: () => void}) {
+function StageRow({stage, index, student, onShareWin, onOpen}: {stage: Stage; index: number; student: Student; onShareWin: () => void; onOpen: () => void}) {
   const {data} = useStore();
   const state = stateOf(index, student);
   const wins = data.wins.filter(w => w.stageId === stage.id).sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
@@ -146,14 +156,25 @@ function StageRow({stage, index, student, onShareWin}: {stage: Stage; index: num
       <StackItem size="fill">
         <VStack gap={3} paddingBlockStart={1} paddingBlockEnd={6}>
           <VStack gap={1}>
-            <Text type="supporting" weight="semibold" color={state === 'current' ? 'accent' : 'secondary'}>
-              {state === 'current' ? "You're here" : state === 'done' ? 'Passed' : 'Locked'}
-            </Text>
-            <Heading level={3}>{isOpen ? stage.title : `Stage ${index + 1}`}</Heading>
             {isOpen ? (
-              stage.goal && <Text color="secondary">{stage.goal}</Text>
+              <ClickableCard label={`Open ${stage.title}`} variant="muted" padding={3} className="stage-open" onClick={onOpen}>
+                <HStack gap={2} vAlign="center">
+                  <StackItem size="fill">
+                    <VStack gap={1}>
+                      <Text type="supporting" weight="semibold" color={state === 'current' ? 'accent' : 'secondary'}>{state === 'current' ? "You're here" : 'Passed'}</Text>
+                      <Heading level={3}>{stage.title}</Heading>
+                      {stage.goal && <Text color="secondary">{stage.goal}</Text>}
+                    </VStack>
+                  </StackItem>
+                  <Icon icon="chevronRight" color="secondary" />
+                </HStack>
+              </ClickableCard>
             ) : (
-              <Text color="secondary">Opens when you pass {data.stages[index - 1]?.title ?? 'the stage before'}.</Text>
+              <VStack gap={1}>
+                <Text type="supporting" weight="semibold" color="secondary">Locked</Text>
+                <Heading level={3}>{`Stage ${index + 1}`}</Heading>
+                <Text color="secondary">Opens when you pass {data.stages[index - 1]?.title ?? 'the stage before'}.</Text>
+              </VStack>
             )}
             {here.length > 0 && (
               <HStack gap={2} vAlign="center" paddingBlockStart={1}>
@@ -200,6 +221,30 @@ function StageRow({stage, index, student, onShareWin}: {stage: Stage; index: num
         </VStack>
       </StackItem>
     </HStack>
+  );
+}
+
+/** An open stage's lessons, so a student can go back to any of them. */
+function StageSheet({student, index, onClose, onOpenLesson}: {student: Student; index: number | null; onClose: () => void; onOpenLesson: (lessonId: string) => void}) {
+  const {data} = useStore();
+  const stage = index == null ? null : data.stages[index];
+  const courses = index == null ? [] : stageCourses(data, student, index);
+  return (
+    <BottomSheet label={stage?.title ?? 'Stage'} isOpen={stage != null} onOpenChange={open => !open && onClose()} height="hug" padding={5}>
+      <VStack gap={6}>
+        <VStack gap={1}>
+          <Heading level={2}>{stage?.title}</Heading>
+          {stage?.goal && <Text color="secondary">{stage.goal}</Text>}
+        </VStack>
+        {courses.length === 0 && <Text color="secondary">Nothing here for you yet.</Text>}
+        {courses.map(c => (
+          <VStack key={c.id} gap={3}>
+            {courses.length > 1 && <Heading level={3}>{c.title}</Heading>}
+            <CourseLessons course={c} student={student} onOpenLesson={onOpenLesson} />
+          </VStack>
+        ))}
+      </VStack>
+    </BottomSheet>
   );
 }
 

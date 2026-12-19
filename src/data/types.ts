@@ -1,3 +1,5 @@
+import type {Sales} from './sales';
+
 /**
  * WYDO content and student model. Subject-agnostic: nothing here knows about
  * any instrument or syllabus. The teacher fills in every title and video.
@@ -67,11 +69,18 @@ export type Look = {
   hair: 'pigtails' | 'none';
 };
 
-export type Cohort = {id: string; name: string};
+export type Cohort = {
+  id: string;
+  name: string;
+  /** Courses this cohort may open. 'all' (or unset): every course its stages open. A student's own limit applies on top. */
+  courseAccess?: 'all' | string[];
+};
 
 export type Student = {
   id: string;
   name: string;
+  /** The admin's own demo student. Not a real person: free to change, and left out of every count. */
+  isExample?: boolean;
   cohortId: string | null;
   /** 'all' follows the stages; a list limits the student to those courses. */
   courseAccess: 'all' | string[];
@@ -93,8 +102,17 @@ export type Student = {
   stagePassedAt?: Record<string, number>;
   /** Lessons the student said were tricky or lost them, or went deeper on. Nova remembers. */
   struggledLessonIds?: string[];
+  /** When the student last opened their notifications (ms). Anything newer shows as new. */
+  notificationsReadAt?: number;
   /** Set when a stage has just been passed, so the next visit shows the unlock moment. */
   justUnlockedStageIndex: number | null;
+  /** Added by a sales rep at enrolment. */
+  email?: string;
+  birthYear?: number;
+  /** IANA zone, such as Europe/London. Calls show in this time. */
+  timezone?: string;
+  /** Parent or guardian, for students under 18. */
+  parent?: {name: string; email: string; phone: string};
 };
 
 export type Reply = {id: string; authorId: string; body: string; createdAt: number};
@@ -145,7 +163,7 @@ export type CallEvent = {
   description: string;
   startsAt: number;
   minutes: number;
-  /** Where to join: a Zoom, Meet or other link. */
+  /** Where to join: a Google Meet link (or any other call link). */
   link: string;
   /** null: everyone. A cohort id: only that cohort. */
   cohortId: string | null;
@@ -200,6 +218,8 @@ export type AppData = {
   /** Every certificate issued, to any student. */
   certificates: Certificate[];
   pricing: Pricing;
+  /** Plans, extras and enrolments. Missing in data saved before it existed: use salesOf(). */
+  sales?: Sales;
   /** Commission (percent of each payment, every month they stay) a student earns for friends they invite. 0: off. */
   affiliateRate: number;
   events: CallEvent[];
@@ -211,6 +231,8 @@ export type AppData = {
   stages: Stage[];
   cohorts: Cohort[];
   students: Student[];
+  /** The student the admin previews by default, so real students' access is never touched by accident. */
+  exampleStudent?: Student;
   spaces: Space[];
   posts: Post[];
 };
