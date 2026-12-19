@@ -19,7 +19,7 @@ const pages: {id: PageId; label: string}[] = [
   {id: 'stages', label: 'Stages'},
   {id: 'calendar', label: 'Calendar'},
   {id: 'community', label: 'Community'},
-  {id: 'admin', label: 'Settings'},
+  {id: 'admin', label: 'Sales'},
 ];
 
 export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPreview: (studentId: string) => void}) {
