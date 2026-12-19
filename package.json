@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler pages deploy"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.30",
