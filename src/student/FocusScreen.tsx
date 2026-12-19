@@ -23,6 +23,8 @@ type Props = {
   isPrimaryDisabled?: boolean;
   secondaryLabel?: string;
   onSecondary?: () => void;
+  /** A small action at the end of the top bar, such as the map. */
+  headerEnd?: ReactNode;
   /** Extra quiet actions under the main button, such as going deeper. */
   footerExtra?: ReactNode;
 };
@@ -31,7 +33,7 @@ type Props = {
  * A full-screen moment with one job: a bar that shows how far along you are,
  * the content, and one big button at the bottom. No tabs, no menus.
  */
-export function FocusScreen({children, screenKey, direction = 'forward', progress, onBack, onClose, primaryLabel, onPrimary, isPrimaryDisabled, secondaryLabel, onSecondary, footerExtra}: Props) {
+export function FocusScreen({children, screenKey, direction = 'forward', progress, onBack, onClose, primaryLabel, onPrimary, isPrimaryDisabled, secondaryLabel, onSecondary, footerExtra, headerEnd}: Props) {
   const previewBar = usePreviewBar();
   const hasFooter = primaryLabel || footerExtra || secondaryLabel;
   return (
@@ -52,6 +54,8 @@ export function FocusScreen({children, screenKey, direction = 'forward', progres
                   <ProgressBar label="Progress" isLabelHidden value={Math.round(progress * 100)} />
                 </StackItem>
               )}
+              {progress == null && headerEnd && <StackItem size="fill" />}
+              {headerEnd}
             </HStack>
           </LayoutHeader>
         </VStack>

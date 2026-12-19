@@ -7,7 +7,8 @@ import {Item} from '@astryxdesign/core/Item';
 import {List} from '@astryxdesign/core/List';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {VStack} from '@astryxdesign/core/Stack';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {IconButton} from '@astryxdesign/core/IconButton';
+import {MapIcon} from '../shared/icons';
 import {KnowledgeTree, LessonPresence} from './Knowledge';
 import {Text} from '@astryxdesign/core/Text';
 import {findLesson, lessonsOf, stageProgress} from '../data/access';
@@ -38,7 +39,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
   const [passedChecks, setPassedChecks] = useState<string[]>([]);
   const [isDeeperOpen, setIsDeeperOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('lesson');
-  const [view, setView] = useState<'lesson' | 'knowledge'>('lesson');
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [stageBefore] = useState(student.stageIndex);
 
   const currentId = trail[trail.length - 1];
@@ -63,7 +64,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
   };
   const openPath = (path: string[]) => {
     markStruggle();
-    setView('lesson');
+    setIsMapOpen(false);
     setCameBack(false);
     setDirection('forward');
     setPhase('lesson');
@@ -71,7 +72,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
   };
   const goDeeper = (sub: Lesson) => {
     markStruggle();
-    setView('lesson');
+    setIsMapOpen(false);
     setIsDeeperOpen(false);
     setCameBack(false);
     setDirection('forward');
@@ -79,7 +80,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
     setTrail(t => [...t, sub.id]);
   };
   const goUp = () => {
-    setView('lesson');
+    setIsMapOpen(false);
     setDirection('back');
     setCameBack(true);
     setTrail(t => t.slice(0, -1));
@@ -174,6 +175,20 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
     );
   }
 
+  if (isMapOpen) {
+    return (
+      <FocusScreen screenKey="map" direction="up" onClose={() => setIsMapOpen(false)}>
+        <VStack gap={6} paddingBlockStart={2}>
+          <VStack gap={1}>
+            <Text color="secondary">Map</Text>
+            <Heading level={1}>What {lesson.title} is built on</Heading>
+          </VStack>
+          <KnowledgeTree lesson={lesson} student={student} onOpen={openPath} />
+        </VStack>
+      </FocusScreen>
+    );
+  }
+
   const wasDone = student.completedLessonIds.includes(lesson.id);
   const hasWatched = watched.includes(lesson.id);
   // Sub-topics are help, not homework: never gate the way back up.
@@ -202,23 +217,12 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
       secondaryLabel={isPreview && mustWatch ? 'Skip video (preview only)' : undefined}
       onSecondary={() => setWatched(w => [...w, lesson.id])}
       footerExtra={deeperButton}
+      headerEnd={subTopics.length > 0 ? <IconButton variant="ghost" label="View map" tooltip="View map" icon={<Icon icon={MapIcon} />} onClick={() => setIsMapOpen(true)} /> : undefined}
     >
       <VStack gap={6} paddingBlockStart={2}>
         {!isSubTopic && <LessonPresence lessonId={lesson.id} student={student} />}
-        {subTopics.length > 0 && (
-          <SegmentedControl label="Show" layout="fill" value={view} onChange={v => setView(v as 'lesson' | 'knowledge')}>
-            <SegmentedControlItem value="lesson" label="Lesson" />
-            <SegmentedControlItem value="knowledge" label="Foundations" />
-          </SegmentedControl>
-        )}
-        {view === 'knowledge' && subTopics.length > 0 ? (
-          <KnowledgeTree lesson={lesson} student={student} onOpen={openPath} />
-        ) : (
-          <>
-            {guideLine && <Guide mood={isSubTopic ? 'believe' : 'wave'} line={guideLine} />}
-            <LessonView course={course} lesson={lesson} parent={parent} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} />
-          </>
-        )}
+        {guideLine && <Guide mood={isSubTopic ? 'believe' : 'wave'} line={guideLine} />}
+        <LessonView course={course} lesson={lesson} parent={parent} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} />
       </VStack>
       {deeperSheet}
     </FocusScreen>

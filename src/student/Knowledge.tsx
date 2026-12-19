@@ -22,7 +22,7 @@ export function KnowledgeTree({lesson, student, onOpen}: {lesson: Lesson; studen
   return (
     <VStack gap={4}>
       <Text color="secondary">
-        {children.length ? 'What this lesson is built on. Tap one to learn it, open a branch to dig deeper.' : 'This lesson stands on its own. Nothing underneath yet.'}
+        {children.length ? 'Tap one to learn it. Open a branch to dig deeper, then work your way back up.' : 'This lesson stands on its own. Nothing underneath yet.'}
       </Text>
       <HStack gap={3} vAlign="center">
         <Center width={40} height={40} className="knowledge-node knowledge-node-root">

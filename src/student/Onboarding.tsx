@@ -89,10 +89,10 @@ export function Onboarding({student, isPreview, onDone}: {student: Student; isPr
       <Confetti />
       <VStack gap={6} vAlign="center" minHeight="58dvh">
         <Heading level={1} type="display-3" justify="center">You're in</Heading>
-        <Center>
-          <Nova look={look} mood="cheer" size={96} />
+        <Center className="wydo-pop">
+          <Nova look={look} mood="cheer" size={168} />
         </Center>
-        <Guide layout="stage" mood="cheer" line={first ? voice.ready(first.lesson.title) : voice.readyNoLesson} />
+        <Text type="large" justify="center">{first ? voice.ready(first.lesson.title) : voice.readyNoLesson}</Text>
       </VStack>
     </FocusScreen>
   );

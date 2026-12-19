@@ -13,7 +13,7 @@ export function pick(lines: string[], key: string): string {
 
 export const voice = {
   hello: (name: string) =>
-    `Hi ${name}! I'm Nova. I'm not here to make things easy. I'm here because I already know you can do hard things.`,
+    `Hi ${name}! I'm your guide. I'm not here to make things easy. I'm here because I already know you can do hard things.`,
   beforeVideo: "Watch this first. Then ask yourself: what's the one thing you want to be able to do?",
   ready: (lesson: string) => `Your first step is "${lesson}". One step. Big dreams are built from small ones.`,
   readyNoLesson: "Your first step opens soon. While you wait, dream big. I mean really big.",
