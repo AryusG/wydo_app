@@ -2,16 +2,20 @@ import {useState} from 'react';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {Item} from '@astryxdesign/core/Item';
 import {List} from '@astryxdesign/core/List';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Affiliates} from './Affiliates';
 import {Dashboard} from './Dashboard';
+import {Enrol} from './Enrol';
 import {Invite} from './Invite';
+import {Plans} from './Plans';
 import {Pricing} from './Pricing';
 
-type Section = 'dashboard' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'dashboard' | 'enrol' | 'plans' | 'invite' | 'pricing' | 'affiliates';
 const sections: {id: Section; label: string}[] = [
   {id: 'dashboard', label: 'Dashboard'},
+  {id: 'enrol', label: 'Add student'},
+  {id: 'plans', label: 'Plans'},
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
@@ -24,6 +28,8 @@ export function AdminPage() {
   const body = (
     <>
       {section === 'dashboard' && <Dashboard />}
+      {section === 'enrol' && <Enrol />}
+      {section === 'plans' && <Plans />}
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
       {section === 'affiliates' && <Affiliates />}
@@ -32,11 +38,7 @@ export function AdminPage() {
   if (!isWide) {
     return (
       <VStack gap={6}>
-        <SegmentedControl label="Admin section" layout="fill" size="sm" value={section} onChange={v => setSection(v as Section)}>
-          {sections.map(s => (
-            <SegmentedControlItem key={s.id} value={s.id} label={s.label} />
-          ))}
-        </SegmentedControl>
+        <Selector label="Admin section" isLabelHidden value={section} onChange={v => v && setSection(v as Section)} options={sections.map(s => ({value: s.id, label: s.label}))} />
         {body}
       </VStack>
     );

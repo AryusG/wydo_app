@@ -1,3 +1,5 @@
+import type {Sales} from './sales';
+
 /**
  * WYDO content and student model. Subject-agnostic: nothing here knows about
  * any instrument or syllabus. The teacher fills in every title and video.
@@ -91,6 +93,13 @@ export type Student = {
   struggledLessonIds?: string[];
   /** Set when a stage has just been passed, so the next visit shows the unlock moment. */
   justUnlockedStageIndex: number | null;
+  /** Added by a sales rep at enrolment. */
+  email?: string;
+  birthYear?: number;
+  /** IANA zone, such as Europe/London. Calls show in this time. */
+  timezone?: string;
+  /** Parent or guardian, for students under 18. */
+  parent?: {name: string; email: string; phone: string};
 };
 
 export type Reply = {id: string; authorId: string; body: string; createdAt: number};
@@ -173,6 +182,8 @@ export type Pricing = {
 
 export type AppData = {
   pricing: Pricing;
+  /** Plans, extras and enrolments. Missing in data saved before it existed: use salesOf(). */
+  sales?: Sales;
   /** Commission (percent of each payment, every month they stay) a student earns for friends they invite. 0: off. */
   affiliateRate: number;
   events: CallEvent[];
