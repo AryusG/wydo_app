@@ -3,7 +3,7 @@ import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Stack} from '@astryxdesign/core/Stack';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Icon} from '@astryxdesign/core/Icon';
-import {hasCommunity, visibleCourses} from '../data/access';
+import {findStudent, hasCommunity, visibleCourses} from '../data/access';
 import {useStore} from '../data/store';
 import {CommunityBoard} from '../shared/CommunityBoard';
 import {ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
@@ -31,7 +31,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   const [tab, setTab] = useState<TabId>('today');
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [isJourneyOpen, setIsJourneyOpen] = useState(false);
-  const student = data.students.find(s => s.id === studentId);
+  const student = findStudent(data, studentId);
   if (!student) return null;
 
   if (!student.isOnboarded) {

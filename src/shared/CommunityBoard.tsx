@@ -15,7 +15,7 @@ import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {lookOf, visibleSpaces} from '../data/access';
+import {findStudent, lookOf, visibleSpaces} from '../data/access';
 import {Nova} from '../guide/Nova';
 import {newId, useStore} from '../data/store';
 import type {Post, Space} from '../data/types';
@@ -161,7 +161,7 @@ function SpaceFeed({space, spaces, viewerId, pills, sort, onPickSpace}: {space: 
 /** A student's own character, or the teacher's avatar. */
 function Face({authorId, size}: {authorId: string; size: number}) {
   const {data} = useStore();
-  const student = data.students.find(s => s.id === authorId);
+  const student = findStudent(data, authorId);
   if (student) return <Nova look={lookOf(student)} isHeadOnly isStill size={size} />;
   return <Avatar name={authorName(data, authorId)} size={size >= 40 ? 'md' : 'sm'} tooltip={false} />;
 }

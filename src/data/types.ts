@@ -67,11 +67,18 @@ export type Look = {
   hair: 'pigtails' | 'none';
 };
 
-export type Cohort = {id: string; name: string};
+export type Cohort = {
+  id: string;
+  name: string;
+  /** Courses this cohort may open. 'all' (or unset): every course its stages open. A student's own limit applies on top. */
+  courseAccess?: 'all' | string[];
+};
 
 export type Student = {
   id: string;
   name: string;
+  /** The admin's own demo student. Not a real person: free to change, and left out of every count. */
+  isExample?: boolean;
   cohortId: string | null;
   /** 'all' follows the stages; a list limits the student to those courses. */
   courseAccess: 'all' | string[];
@@ -184,6 +191,8 @@ export type AppData = {
   stages: Stage[];
   cohorts: Cohort[];
   students: Student[];
+  /** The student the admin previews by default, so real students' access is never touched by accident. */
+  exampleStudent?: Student;
   spaces: Space[];
   posts: Post[];
 };

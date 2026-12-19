@@ -187,6 +187,10 @@ export const seedData: AppData = {
       look: {hat: 'none', color: 'ink', hair: 'none'},
     },
   ],
+  exampleStudent: {
+    id: 'example', name: 'Example student', isExample: true, cohortId: 'k1', courseAccess: 'all', hasCommunity: true,
+    stageIndex: 0, isOnboarded: false, completedLessonIds: [], justUnlockedStageIndex: null,
+  },
   spaces: [
     {id: 'sp1', name: 'Announcements', description: 'News from your teacher.', cohortId: null},
     {id: 'sp2', name: 'General', description: 'Say hello and share your wins.', cohortId: null},

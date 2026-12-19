@@ -1,5 +1,5 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
-import {isStagePassed} from './access';
+import {findStudent, isStagePassed} from './access';
 import {seedData} from './seed';
 import type {AppData, Student} from './types';
 
@@ -8,11 +8,17 @@ const STORAGE_KEY = 'wydo-community-v9';
 function load(): AppData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as AppData;
+    if (raw) return withExample(JSON.parse(raw) as AppData);
   } catch {
     // Storage can be blocked (private mode, sandboxed previews). Fall back to the seed.
   }
   return structuredClone(seedData);
+}
+
+/** Saved data from before the example student existed gets one. */
+function withExample(data: AppData): AppData {
+  if (!data.exampleStudent) data.exampleStudent = structuredClone(seedData.exampleStudent);
+  return data;
 }
 
 function save(data: AppData) {
@@ -54,7 +60,7 @@ export function StoreProvider({children}: {children: ReactNode}) {
   const updateStudent = useCallback(
     (id: string, recipe: (student: Student) => void) =>
       update(draft => {
-        const student = draft.students.find(s => s.id === id);
+        const student = findStudent(draft, id);
         if (student) recipe(student);
       }),
     [update],
@@ -63,10 +69,10 @@ export function StoreProvider({children}: {children: ReactNode}) {
   const completeLesson = useCallback(
     (studentId: string, lessonId: string) =>
       update(draft => {
-        const student = draft.students.find(s => s.id === studentId);
+        const student = findStudent(draft, studentId);
         if (!student) return;
         if (!student.completedLessonIds.includes(lessonId)) student.completedLessonIds.push(lessonId);
-        draft.activity.push({studentId, at: Date.now(), kind: 'lesson'});
+        if (!student.isExample) draft.activity.push({studentId, at: Date.now(), kind: 'lesson'});
         if (isStagePassed(draft, student) && student.stageIndex < draft.stages.length - 1) {
           student.stageIndex += 1;
           student.justUnlockedStageIndex = student.stageIndex;

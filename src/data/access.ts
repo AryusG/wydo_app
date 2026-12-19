@@ -10,8 +10,23 @@ export function folderOf(course: Course, lessonId: string): Folder | undefined {
   return (course.folders ?? []).find(folder => folder.lessons.some(l => l.id === lessonId));
 }
 
-/** Courses this student may ever see, ignoring stages. */
-function isCourseAllowed(student: Student, courseId: string): boolean {
+export const EXAMPLE_STUDENT_ID = 'example';
+
+/** A real student, or the admin's example student. */
+export function findStudent(data: AppData, id: string): Student | undefined {
+  return data.students.find(s => s.id === id) ?? (data.exampleStudent?.id === id ? data.exampleStudent : undefined);
+}
+
+/** Courses a cohort may open: every course, or its chosen list. */
+export function cohortCourseIds(data: AppData, cohortId: string | null): 'all' | string[] {
+  const cohort = data.cohorts.find(c => c.id === cohortId);
+  return cohort?.courseAccess ?? 'all';
+}
+
+/** Courses this student may ever see, ignoring stages: their cohort's courses, then their own limit. */
+function isCourseAllowed(data: AppData, student: Student, courseId: string): boolean {
+  const byCohort = cohortCourseIds(data, student.cohortId);
+  if (byCohort !== 'all' && !byCohort.includes(courseId)) return false;
   return student.courseAccess === 'all' || student.courseAccess.includes(courseId);
 }
 
@@ -20,7 +35,7 @@ export function visibleCourses(data: AppData, student: Student): Course[] {
   const ids = data.stages
     .slice(0, student.stageIndex + 1)
     .flatMap(stage => stage.courseIds)
-    .filter(id => isCourseAllowed(student, id));
+    .filter(id => isCourseAllowed(data, student, id));
   return [...new Set(ids)]
     .map(id => data.courses.find(course => course.id === id))
     .filter((course): course is Course => course != null);
@@ -31,7 +46,7 @@ export function stageCourses(data: AppData, student: Student, stageIndex: number
   const stage = data.stages[stageIndex];
   if (!stage) return [];
   return stage.courseIds
-    .filter(id => isCourseAllowed(student, id))
+    .filter(id => isCourseAllowed(data, student, id))
     .map(id => data.courses.find(course => course.id === id))
     .filter((course): course is Course => course != null);
 }
@@ -142,7 +157,8 @@ export function lookOf(student: Student): Look {
 
 /** Everyone who can open a course, split into the viewer's own cohort and the rest of the school. */
 export function classmatesIn(data: AppData, course: Course, viewer: Student): {cohort: Student[]; school: Student[]} {
-  const inside = data.students.filter(s => s.isOnboarded || s.id === viewer.id).filter(s => visibleCourses(data, s).some(c => c.id === course.id));
+  const everyone = viewer.isExample ? [...data.students, viewer] : data.students;
+  const inside = everyone.filter(s => s.isOnboarded || s.id === viewer.id).filter(s => visibleCourses(data, s).some(c => c.id === course.id));
   const mine = (s: Student) => viewer.cohortId != null && s.cohortId === viewer.cohortId;
   return {cohort: inside.filter(mine), school: inside.filter(s => !mine(s))};
 }

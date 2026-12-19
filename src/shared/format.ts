@@ -3,6 +3,7 @@ import {welcome} from '../content/welcome';
 
 export function authorName(data: AppData, authorId: string): string {
   if (authorId === 'teacher') return welcome.teacherName || 'Teacher';
+  if (authorId === data.exampleStudent?.id) return data.exampleStudent.name;
   return data.students.find(student => student.id === authorId)?.name ?? data.transformations.find(t => t.id === authorId)?.name ?? 'Former student';
 }
 
