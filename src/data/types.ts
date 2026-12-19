@@ -89,6 +89,8 @@ export type Student = {
   completedLessonIds: string[];
   /** Lessons the student said were tricky or lost them, or went deeper on. Nova remembers. */
   struggledLessonIds?: string[];
+  /** When the student last opened their notifications (ms). Anything newer shows as new. */
+  notificationsReadAt?: number;
   /** Set when a stage has just been passed, so the next visit shows the unlock moment. */
   justUnlockedStageIndex: number | null;
 };
@@ -141,7 +143,7 @@ export type CallEvent = {
   description: string;
   startsAt: number;
   minutes: number;
-  /** Where to join: a Zoom, Meet or other link. */
+  /** Where to join: a Google Meet link (or any other call link). */
   link: string;
   /** null: everyone. A cohort id: only that cohort. */
   cohortId: string | null;
