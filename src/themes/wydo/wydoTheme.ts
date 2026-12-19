@@ -40,12 +40,25 @@ export const wydoTheme = defineTheme({
     '--color-border-emphasized': ['#C9C6DA', '#3A3654'],
     '--color-border-control': ['#C9C6DA', '#3A3654'],
 
-    // Signals: only Rose Red and Success Green.
+    // Signals: only Rose Red and Success Green. Solid icons, stronger text and
+    // a coloured edge so they stand out against the quiet neutrals.
     '--color-error': ['#E5484D', '#E5484D'],
-    '--color-error-muted': ['#FDE8E9', '#E5484D3D'],
-    '--color-text-error': ['#A5202A', '#FDE8E9'],
+    '--color-error-muted': ['#FDE8E9', '#E5484D33'],
+    '--color-text-error': ['#A5202A', '#FF8A8E'],
+    '--color-on-error-muted': ['#A5202A', '#FF8A8E'],
+    '--color-icon-error': ['#E5484D', '#FF8A8E'],
+    '--color-border-error': ['#E5484D', '#E5484D'],
     '--color-success': ['#1ABA8C', '#1ABA8C'],
-    '--color-success-muted': ['#DCF5EC', '#1ABA8C3D'],
-    '--color-text-success': ['#0B6E51', '#DCF5EC'],
+    '--color-success-muted': ['#DCF5EC', '#1ABA8C33'],
+    '--color-text-success': ['#0B6E51', '#5FD9B4'],
+    '--color-on-success-muted': ['#0B6E51', '#5FD9B4'],
+    '--color-icon-success': ['#1ABA8C', '#5FD9B4'],
+    '--color-border-success': ['#1ABA8C', '#1ABA8C'],
+  },
+  components: {
+    banner: {
+      'status:success': {boxShadow: 'inset 0 0 0 1px var(--color-border-success)'},
+      'status:error': {boxShadow: 'inset 0 0 0 1px var(--color-border-error)'},
+    },
   },
 });

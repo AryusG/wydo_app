@@ -197,13 +197,13 @@ export const wydoTheme = {
     "--color-info-muted": "light-dark(#b9d7ff, #88bcff3D)",
     "--color-on-info": "light-dark(#ffffff, #111111)",
     "--color-text-info": "light-dark(#0067ce, #a1caff)",
-    "--color-text-success": "light-dark(#0B6E51, #DCF5EC)",
+    "--color-text-success": "light-dark(#0B6E51, #5FD9B4)",
     "--color-text-warning": "light-dark(#836700, #eec448)",
-    "--color-text-error": "light-dark(#A5202A, #FDE8E9)",
+    "--color-text-error": "light-dark(#A5202A, #FF8A8E)",
     "--color-on-info-muted": "light-dark(#003978, #a1caff)",
-    "--color-on-success-muted": "light-dark(#00490b, #90ca90)",
+    "--color-on-success-muted": "light-dark(#0B6E51, #5FD9B4)",
     "--color-on-warning-muted": "light-dark(#4b3900, #eec448)",
-    "--color-on-error-muted": "light-dark(#76000c, #ffaea7)",
+    "--color-on-error-muted": "light-dark(#A5202A, #FF8A8E)",
     "--color-icon-accent": "light-dark(#351ECA, #B7AAF8)",
     "--color-icon-primary": "light-dark(#0E0A24, #F4F3FA)",
     "--color-icon-secondary": "light-dark(#6a6a6a, #9e9e9e)",
@@ -211,8 +211,8 @@ export const wydoTheme = {
     "--color-success": "light-dark(#1ABA8C, #1ABA8C)",
     "--color-warning": "#ffce2f",
     "--color-error": "light-dark(#E5484D, #E5484D)",
-    "--color-success-muted": "light-dark(#DCF5EC, #1ABA8C3D)",
-    "--color-error-muted": "light-dark(#FDE8E9, #E5484D3D)",
+    "--color-success-muted": "light-dark(#DCF5EC, #1ABA8C33)",
+    "--color-error-muted": "light-dark(#FDE8E9, #E5484D33)",
     "--color-warning-muted": "light-dark(#fae19e, #e2b6233D)",
     "--color-border": "light-dark(#00000014, #ffffff1A)",
     "--color-border-emphasized": "light-dark(#C9C6DA, #3A3654)",
@@ -275,7 +275,11 @@ export const wydoTheme = {
     "--shadow-inset-selected": "inset 0px 0px 0px 2px #0074e280",
     "--shadow-inset-success": "inset 0px 0px 0px 2px #2f7d334D",
     "--shadow-inset-warning": "inset 0px 0px 0px 2px #f8d36a4D",
-    "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D"
+    "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
+    "--color-icon-error": "light-dark(#E5484D, #FF8A8E)",
+    "--color-border-error": "light-dark(#E5484D, #E5484D)",
+    "--color-icon-success": "light-dark(#1ABA8C, #5FD9B4)",
+    "--color-border-success": "light-dark(#1ABA8C, #1ABA8C)"
   },
   localTokens: {
     "--astryx-theme-neutral-color-status-fill-accent": "light-dark(#0074e2, #6d9cfe)"
@@ -527,6 +531,14 @@ export const wydoTheme = {
     "section": {
       "base": {
         "padding": "var(--spacing-3)"
+      }
+    },
+    "banner": {
+      "status:success": {
+        "boxShadow": "inset 0 0 0 1px var(--color-border-success)"
+      },
+      "status:error": {
+        "boxShadow": "inset 0 0 0 1px var(--color-border-error)"
       }
     }
   },
