@@ -1,0 +1,8 @@
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+
+/* Paint the page with the theme's body colour so light and dark both show the brand background. */
+html,
+body {
+  background-color: var(--color-background-body);
+}
