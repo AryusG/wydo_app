@@ -1,12 +1,16 @@
 import {useState} from 'react';
-import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
-import {Stack} from '@astryxdesign/core/Stack';
+import {Layout, LayoutContent, LayoutFooter, LayoutHeader} from '@astryxdesign/core/Layout';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Icon} from '@astryxdesign/core/Icon';
 import {findStudent, hasCommunity, visibleCourses} from '../data/access';
 import {useStore} from '../data/store';
 import {CommunityBoard} from '../shared/CommunityBoard';
-import {ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
+import {BellIcon, ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
+import {unreadCount} from '../data/notifications';
+import {NotificationsTab} from './NotificationsTab';
 import {ClassroomTab} from './ClassroomTab';
 import {CalendarTab} from './CalendarTab';
 import {eventsFor, isOver} from '../shared/calendar';
@@ -18,7 +22,7 @@ import {usePreviewBar} from './previewBar';
 import {UnlockScreen} from './UnlockScreen';
 import '../guide/motion.css';
 
-type TabId = 'today' | 'classroom' | 'calendar' | 'community';
+type TabId = 'today' | 'classroom' | 'calendar' | 'community' | 'alerts';
 
 /**
  * The student's app. It shows one thing at a time: onboarding first, then an
@@ -31,6 +35,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   const [tab, setTab] = useState<TabId>('today');
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [isJourneyOpen, setIsJourneyOpen] = useState(false);
+  const isWide = useMediaQuery('(min-width: 768px)');
   const student = findStudent(data, studentId);
   if (!student) return null;
 
@@ -41,7 +46,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
     return <LessonFlow student={student} lessonId={lessonId} isPreview={isPreview} onExit={() => setLessonId(null)} />;
   }
   if (isJourneyOpen) {
-    return <JourneyScreen student={student} onClose={() => setIsJourneyOpen(false)} />;
+    return <JourneyScreen student={student} onClose={() => setIsJourneyOpen(false)} onOpenLesson={id => { setIsJourneyOpen(false); setLessonId(id); }} />;
   }
   if (student.justUnlockedStageIndex != null) {
     return (
@@ -63,38 +68,60 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
     ...(courseCount > 0 ? [{id: 'classroom' as const, label: 'Classroom', icon: PeopleIcon}] : []),
     ...(hasCalls ? [{id: 'calendar' as const, label: 'Calendar', icon: CalendarIcon}] : []),
     ...(canSeeCommunity ? [{id: 'community' as const, label: 'Community', icon: ChatIcon}] : []),
+    {id: 'alerts', label: 'Notifications', icon: BellIcon},
   ];
+  const unread = unreadCount(data, student);
   const current = tabs.some(t => t.id === tab) ? tab : 'today';
+
+  const tabList = (
+    <TabList value={current} onChange={value => setTab(value as TabId)} layout={isWide ? 'hug' : 'fill'} size="lg" hasDivider={false}>
+      {tabs.map(t => (
+        <Tab
+          key={t.id}
+          value={t.id}
+          label={t.label}
+          isLabelHidden={!isWide && tabs.length > 3}
+          icon={<Icon icon={t.icon} size="lg" />}
+          endContent={t.id === 'alerts' && unread > 0 && current !== 'alerts' ? <StatusDot variant="error" label={`${unread} new`} /> : undefined}
+        />
+      ))}
+    </TabList>
+  );
 
   return (
     <Layout
-      contentWidth={520}
-      header={previewBar ?? undefined}
+      contentWidth={isWide ? 640 : 520}
+      header={
+        isWide ? (
+          <LayoutHeader padding={3}>
+            <VStack gap={2}>
+              {previewBar}
+              <HStack hAlign="center">{tabList}</HStack>
+            </VStack>
+          </LayoutHeader>
+        ) : (previewBar ?? undefined)
+      }
       content={
-        <LayoutContent padding={5}>
+        <LayoutContent padding={isWide ? 8 : 5}>
           <Stack key={current} className="wydo-in-up">
-          {current === 'today' && <TodayTab student={student} onStart={setLessonId} onOpenJourney={() => setIsJourneyOpen(true)} />}
-                    {current === 'classroom' && <ClassroomTab student={student} onOpenLesson={setLessonId} />}
-          {current === 'calendar' && <CalendarTab student={student} />}
-          {current === 'community' && (
-            <Stack paddingBlockStart={2}>
-              <CommunityBoard viewerId={student.id} cohort={student.cohortId} />
-            </Stack>
-          )}
+            {current === 'today' && <TodayTab student={student} onStart={setLessonId} onOpenJourney={() => setIsJourneyOpen(true)} />}
+            {current === 'classroom' && <ClassroomTab student={student} onOpenLesson={setLessonId} />}
+            {current === 'calendar' && <CalendarTab student={student} />}
+            {current === 'community' && (
+              <Stack paddingBlockStart={2}>
+                <CommunityBoard viewerId={student.id} cohort={student.cohortId} />
+              </Stack>
+            )}
+            {current === 'alerts' && (
+              <NotificationsTab
+                student={student}
+                onGo={target => (target === 'journey' ? setIsJourneyOpen(true) : setTab(target))}
+              />
+            )}
           </Stack>
         </LayoutContent>
       }
-      footer={
-        tabs.length > 1 ? (
-          <LayoutFooter padding={2}>
-            <TabList value={current} onChange={value => setTab(value as TabId)} layout="fill">
-              {tabs.map(t => (
-                <Tab key={t.id} value={t.id} label={t.label} isLabelHidden={tabs.length > 3} icon={<Icon icon={t.icon} size={tabs.length > 3 ? "lg" : "md"} />} />
-              ))}
-            </TabList>
-          </LayoutFooter>
-        ) : undefined
-      }
+      footer={isWide ? undefined : <LayoutFooter padding={3} className="student-tabbar">{tabList}</LayoutFooter>}
     />
   );
 }

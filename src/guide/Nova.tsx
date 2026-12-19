@@ -195,8 +195,8 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
         <g fill="#fff">{head}</g>
 
         {/* the little creases where the eye bumps meet the face */}
-        <path d="M88 88 L88 96" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-        <path d="M112 89 L112 97" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M88 86 L88 92" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M112 87 L112 93" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
 
         {/* hat: the guide's is the pirate bandana with crossed bones */}
         <Hat look={look} />
@@ -204,10 +204,10 @@ export function Nova({mood = 'happy', size = 120, look = guideLook, isHeadOnly =
         {/* eyes */}
         <g className="nova-eyes">{eyes}</g>
 
-        {/* nose */}
-        <path d="M95 104 Q100 100 105 104" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
-        <circle cx="97" cy="106" r="1.6" fill={INK} />
-        <circle cx="103" cy="106" r="1.6" fill={INK} />
+        {/* nose: a small rounded bump with two nostrils, as in the cover drawing */}
+        <path d="M94.5 103 Q95.5 96 100 96 Q104.5 96 105.5 103" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
+        <circle cx="97.8" cy="102" r="1.7" fill={INK} />
+        <circle cx="102.2" cy="102" r="1.7" fill={INK} />
 
         {/* rosy cheeks */}
         <ellipse cx="52" cy="108" rx="11" ry="6" fill="#FF8A95" opacity="0.5" filter={`url(#${blushId})`} />

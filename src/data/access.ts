@@ -179,3 +179,16 @@ export function referralsOf(data: AppData, student: Student, now = Date.now()): 
   const months = (s: Student) => Math.max(1, Math.floor((now - (s.joinedAt ?? now)) / (30 * 864e5)));
   return {friends, perMonth: perFriend * friends.length, earned: friends.reduce((sum, f) => sum + perFriend * months(f), 0)};
 }
+
+/** How many have reached the outcome: students who finished the last stage, plus past students who shared a before and after. */
+export function reachedOutcome(data: AppData): number {
+  const last = data.stages.length - 1;
+  const finished = new Set(
+    data.students
+      .filter(s => s.stageIndex === last && isStagePassed(data, s))
+      .map(s => s.id),
+  );
+  for (const t of data.transformations) if (t.isShown && t.studentId) finished.add(t.studentId);
+  const pastStudents = data.transformations.filter(t => t.isShown && !t.studentId).length;
+  return finished.size + pastStudents;
+}

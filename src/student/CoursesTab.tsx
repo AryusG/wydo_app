@@ -4,7 +4,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {Item} from '@astryxdesign/core/Item';
 import {List} from '@astryxdesign/core/List';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {courseProgress, lessonsOf, visibleCourses} from '../data/access';
@@ -72,6 +72,7 @@ export function CourseLessons({course, student, onOpenLesson}: {course: Course; 
         {course.folders.map(folder => (
         <VStack key={folder.id} gap={2}>
           <Text weight="semibold" color="secondary">{folder.title}</Text>
+          <Stack paddingInlineStart={3}>
           <List edge="flush">
             {folder.lessons.map(lesson => {
               const index = all.indexOf(lesson);
@@ -91,6 +92,7 @@ export function CourseLessons({course, student, onOpenLesson}: {course: Course; 
               );
             })}
           </List>
+          </Stack>
         </VStack>
       ))}
     </VStack>

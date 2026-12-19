@@ -102,7 +102,7 @@ export const seedData: AppData = {
               ],
               children: [
                 {...subTopic('c1l1a', '1.1'), children: [subTopic('c1l1a1', '1.1.1')]},
-                subTopic('c1l1b', '1.2'),
+                {...subTopic('c1l1b', '1.2'), children: [subTopic('c1l1b1', '1.2.1'), {...subTopic('c1l1b2', '1.2.2'), children: [subTopic('c1l1b2a', '1.2.2.1')]}]},
               ],
             },
             {
