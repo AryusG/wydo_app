@@ -68,3 +68,6 @@ export function downloadIcs(e: CallEvent) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export const isMeet = (e: CallEvent) => /meet\.google\.com/.test(e.link);
+export const joinLabel = (e: CallEvent) => (isMeet(e) ? 'Join on Google Meet' : 'Join now');

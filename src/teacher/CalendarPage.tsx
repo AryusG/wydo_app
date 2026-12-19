@@ -80,7 +80,7 @@ export function CalendarPage() {
               onChange={v => v && edit(e => void (e.minutes = Number(v)))}
               options={[30, 45, 60, 90, 120].map(m => ({value: String(m), label: `${m} min`}))}
             />
-            <TextInput label="Join link" placeholder="Zoom, Meet or another link" value={editing.link} onChange={v => edit(e => void (e.link = v))} />
+            <TextInput label="Google Meet link" placeholder="meet.google.com/..." description="Make one at meet.google.com/new, then paste it here. Turn on recording in Meet." value={editing.link} onChange={v => edit(e => void (e.link = v))} />
             <Selector
               label="Who it's for"
               value={editing.cohortId ?? 'everyone'}
