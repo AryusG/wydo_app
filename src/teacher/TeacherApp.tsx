@@ -6,6 +6,7 @@ import {CommunityBoard} from '../shared/CommunityBoard';
 import {CoursesPage} from './CoursesPage';
 import {StagesPage} from './StagesPage';
 import {CalendarPage} from './CalendarPage';
+import {Logo} from '../shared/Logo';
 import {AdminPage} from './admin/AdminPage';
 import {Dashboard} from './admin/Dashboard';
 import {StudentsPage} from './StudentsPage';
@@ -30,7 +31,7 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
       variant="surface"
       topNav={
         <TopNav
-          heading={<TopNavHeading heading="WYDO" subheading="Admin view" />}
+          heading={<TopNavHeading logo={<Logo />} logoLabel="Cello Accelerator" />}
           centerContent={pages.map(p => (
             <TopNavItem key={p.id} label={p.label} isSelected={page === p.id} onClick={() => setPage(p.id)} />
           ))}
