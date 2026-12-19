@@ -16,6 +16,7 @@ import {Onboarding} from './Onboarding';
 import {TodayTab} from './TodayTab';
 import {usePreviewBar} from './previewBar';
 import {UnlockScreen} from './UnlockScreen';
+import {CertificateMoment, RecordScreen} from './RecordScreen';
 import '../guide/motion.css';
 
 type TabId = 'today' | 'classroom' | 'calendar' | 'community';
@@ -26,11 +27,12 @@ type TabId = 'today' | 'classroom' | 'calendar' | 'community';
  * tabs, which themselves appear only once there is something behind them.
  */
 export function StudentApp({studentId, isPreview}: {studentId: string; isPreview: boolean}) {
-  const {data, updateStudent} = useStore();
+  const {data, update, updateStudent} = useStore();
   const previewBar = usePreviewBar();
   const [tab, setTab] = useState<TabId>('today');
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [isJourneyOpen, setIsJourneyOpen] = useState(false);
+  const [isRecordOpen, setIsRecordOpen] = useState(false);
   const student = data.students.find(s => s.id === studentId);
   if (!student) return null;
 
@@ -40,8 +42,11 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   if (lessonId) {
     return <LessonFlow student={student} lessonId={lessonId} isPreview={isPreview} onExit={() => setLessonId(null)} />;
   }
+  if (isRecordOpen) {
+    return <RecordScreen student={student} onClose={() => setIsRecordOpen(false)} />;
+  }
   if (isJourneyOpen) {
-    return <JourneyScreen student={student} onClose={() => setIsJourneyOpen(false)} />;
+    return <JourneyScreen student={student} onClose={() => setIsJourneyOpen(false)} onOpenRecord={() => setIsRecordOpen(true)} />;
   }
   if (student.justUnlockedStageIndex != null) {
     return (
@@ -51,6 +56,17 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
           updateStudent(student.id, s => void (s.justUnlockedStageIndex = null));
           setTab('today');
         }}
+      />
+    );
+  }
+
+  const newCert = (data.certificates ?? []).find(c => c.studentId === student.id && !c.isSeen);
+  if (newCert) {
+    return (
+      <CertificateMoment
+        cert={newCert}
+        student={student}
+        onDone={() => update(d => void d.certificates.forEach(c => c.id === newCert.id && (c.isSeen = true)))}
       />
     );
   }

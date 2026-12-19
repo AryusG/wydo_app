@@ -1,5 +1,6 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {isStagePassed} from './access';
+import {issueOutcomeCertificate} from './record';
 import {seedData} from './seed';
 import type {AppData, Student} from './types';
 
@@ -8,7 +9,8 @@ const STORAGE_KEY = 'wydo-community-v9';
 function load(): AppData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as AppData;
+    // Fill in anything added since the data was saved, so older demos keep working.
+    if (raw) return {...structuredClone(seedData), ...(JSON.parse(raw) as Partial<AppData>)};
   } catch {
     // Storage can be blocked (private mode, sandboxed previews). Fall back to the seed.
   }
@@ -65,11 +67,21 @@ export function StoreProvider({children}: {children: ReactNode}) {
       update(draft => {
         const student = draft.students.find(s => s.id === studentId);
         if (!student) return;
-        if (!student.completedLessonIds.includes(lessonId)) student.completedLessonIds.push(lessonId);
-        draft.activity.push({studentId, at: Date.now(), kind: 'lesson'});
-        if (isStagePassed(draft, student) && student.stageIndex < draft.stages.length - 1) {
+        const now = Date.now();
+        if (!student.completedLessonIds.includes(lessonId)) {
+          student.completedLessonIds.push(lessonId);
+          student.completedAt = {...student.completedAt, [lessonId]: now};
+        }
+        draft.activity.push({studentId, at: now, kind: 'lesson'});
+        if (!isStagePassed(draft, student)) return;
+        const stage = draft.stages[student.stageIndex];
+        if (stage && !student.stagePassedAt?.[stage.id]) student.stagePassedAt = {...student.stagePassedAt, [stage.id]: now};
+        if (student.stageIndex < draft.stages.length - 1) {
           student.stageIndex += 1;
           student.justUnlockedStageIndex = student.stageIndex;
+        } else {
+          // The last stage is done: they've reached the outcome.
+          issueOutcomeCertificate(draft, student, now);
         }
       }),
     [update],

@@ -87,6 +87,10 @@ export type Student = {
   /** The character the student made when they joined. */
   look?: Look;
   completedLessonIds: string[];
+  /** When each lesson was finished (ms), for the transcript. Older records may not have it. */
+  completedAt?: Record<string, number>;
+  /** When each stage was passed (ms), by stage id. */
+  stagePassedAt?: Record<string, number>;
   /** Lessons the student said were tricky or lost them, or went deeper on. Nova remembers. */
   struggledLessonIds?: string[];
   /** Set when a stage has just been passed, so the next visit shows the unlock moment. */
@@ -171,7 +175,30 @@ export type Pricing = {
   freeMembersTier: Tier['id'];
 };
 
+/**
+ * A certificate a student earned. The app issues one on its own when a student
+ * reaches the outcome; the teacher can also issue one by hand, for the outcome,
+ * a stage, or anything they name.
+ */
+export type Certificate = {
+  id: string;
+  studentId: string;
+  kind: 'outcome' | 'stage' | 'custom';
+  /** What it's for, as printed on it. */
+  title: string;
+  /** Set for a stage certificate. */
+  stageId?: string;
+  /** A line from the teacher. Optional. */
+  note: string;
+  issuedAt: number;
+  issuedBy: 'auto' | 'teacher';
+  /** The student has seen the moment it arrived. */
+  isSeen: boolean;
+};
+
 export type AppData = {
+  /** Every certificate issued, to any student. */
+  certificates: Certificate[];
   pricing: Pricing;
   /** Commission (percent of each payment, every month they stay) a student earns for friends they invite. 0: off. */
   affiliateRate: number;

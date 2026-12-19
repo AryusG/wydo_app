@@ -47,5 +47,7 @@ export const voice = {
   mustWatch: "Watch it all the way through. The good stuff is often at the end.",
   makeYou: "Before we go anywhere: who are you? Make your character. Go bold, you can change it later.",
   outcome: "Look where this road goes. Every one of them started exactly where you are.",
+  certificateOutcome: "You made it. The whole road. Look at you now.",
+  certificate: "This one's yours. Earned, not given.",
   outcomeEmpty: "Nobody has shared theirs yet. Maybe you'll be the first.",
 };

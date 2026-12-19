@@ -8,10 +8,12 @@ import {Affiliates} from './Affiliates';
 import {Dashboard} from './Dashboard';
 import {Invite} from './Invite';
 import {Pricing} from './Pricing';
+import {Records} from './Records';
 
-type Section = 'dashboard' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'dashboard' | 'records' | 'invite' | 'pricing' | 'affiliates';
 const sections: {id: Section; label: string}[] = [
   {id: 'dashboard', label: 'Dashboard'},
+  {id: 'records', label: 'Records'},
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
@@ -24,6 +26,7 @@ export function AdminPage() {
   const body = (
     <>
       {section === 'dashboard' && <Dashboard />}
+      {section === 'records' && <Records />}
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
       {section === 'affiliates' && <Affiliates />}

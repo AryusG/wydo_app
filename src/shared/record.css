@@ -1,0 +1,23 @@
+/* Certificates: a quiet accent frame, and print just the certificate. */
+.certificate {
+  box-shadow: inset 0 0 0 var(--spacing-1) var(--color-accent-muted);
+}
+.certificate-brand {
+  letter-spacing: 0.2em;
+}
+
+@media print {
+  body.wydo-printing * {
+    visibility: hidden;
+  }
+  body.wydo-printing .wydo-print-target,
+  body.wydo-printing .wydo-print-target * {
+    visibility: visible;
+  }
+  body.wydo-printing .wydo-print-target {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+  }
+}

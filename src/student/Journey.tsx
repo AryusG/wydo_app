@@ -16,6 +16,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {firstName, lookOf, stageProgress} from '../data/access';
 import {newId, useStore} from '../data/store';
 import type {Stage, Student, Transformation} from '../data/types';
+import {hasReachedOutcome} from '../data/record';
 import {Guide} from '../guide/Guide';
 import {Nova} from '../guide/Nova';
 import {voice} from '../guide/voice';
@@ -74,20 +75,24 @@ export function JourneyStrip({student, onOpen}: {student: Student; onOpen: () =>
  * current stage is open; later ones stay locked, but you can see the wins
  * others shared there, and the outcome with real before-and-afters.
  */
-export function JourneyScreen({student, onClose}: {student: Student; onClose: () => void}) {
+export function JourneyScreen({student, onClose, onOpenRecord}: {student: Student; onClose: () => void; onOpenRecord: () => void}) {
   const {data} = useStore();
   const [isSharingWin, setIsSharingWin] = useState(false);
   const [isSharingAfter, setIsSharingAfter] = useState(false);
   const shown = data.transformations.filter(t => t.isShown);
   const mine = data.transformations.filter(t => t.studentId === student.id && !t.isShown);
+  const reached = hasReachedOutcome(data, student);
 
   return (
     <FocusScreen screenKey="journey" direction="up" onClose={onClose}>
       <VStack gap={6} paddingBlockStart={2}>
-        <VStack gap={1}>
-          <Text color="secondary">Your journey</Text>
-          <Heading level={1}>Where this leads</Heading>
-        </VStack>
+        <HStack hAlign="between" vAlign="end" gap={3}>
+          <VStack gap={1}>
+            <Text color="secondary">Your journey</Text>
+            <Heading level={1}>Where this leads</Heading>
+          </VStack>
+          <Button size="sm" variant="ghost" label="My record" onClick={onOpenRecord} />
+        </HStack>
         <VStack className="wydo-stagger">
           {data.stages.map((stage, i) => (
             <StageRow key={stage.id} stage={stage} index={i} student={student} onShareWin={() => setIsSharingWin(true)} />
@@ -106,7 +111,8 @@ export function JourneyScreen({student, onClose}: {student: Student; onClose: ()
                   <BeforeAfter key={t.id} t={t} />
                 ))}
                 {mine.length > 0 && <Text type="supporting" color="secondary">Your before and after is with your teacher. It shows here once they've seen it.</Text>}
-                <HStack>
+                <HStack gap={2} wrap="wrap">
+                  {reached && <Button variant="primary" label="See my certificate" onClick={onOpenRecord} />}
                   <Button label="Share my before and after" onClick={() => setIsSharingAfter(true)} />
                 </HStack>
               </VStack>

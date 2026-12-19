@@ -48,6 +48,9 @@ function demoActivity(): AppData['activity'] {
 }
 
 export const seedData: AppData = {
+  certificates: [
+    {id: 'certa1k2', studentId: 'u2', kind: 'stage', stageId: 's1', title: 'Stage 1', note: 'Placeholder. A note from your teacher.', issuedAt: now - 20 * day, issuedBy: 'teacher', isSeen: true},
+  ],
   affiliateRate: 0,
   pricing: {
     model: 'free',
@@ -211,3 +214,14 @@ export const seedData: AppData = {
     },
   ],
 };
+
+// Spread each student's finished lessons out since they joined, so transcripts have dates.
+for (const s of seedData.students) {
+  const since = s.joinedAt ?? now;
+  const step = (now - since) / (s.completedLessonIds.length + 1);
+  s.completedAt = Object.fromEntries(s.completedLessonIds.map((id, i) => [id, since + step * (i + 1)]));
+  if (s.stageIndex > 0) {
+    const firstStageLessons = ['c1l1', 'c1l2', 'c1l3'].map(id => s.completedAt?.[id] ?? since + step);
+    s.stagePassedAt = {s1: Math.max(...firstStageLessons)};
+  }
+}
