@@ -36,7 +36,7 @@ export function ClassroomTab({student, onOpenLesson}: {student: Student; onOpenL
   const cohortName = data.cohorts.find(k => k.id === student.cohortId)?.name;
 
   return (
-    <VStack gap={6} paddingBlockStart={2} className="wydo-stagger">
+    <VStack gap={8} paddingBlockStart={2} className="wydo-stagger">
       <VStack gap={1}>
         <Heading level={1}>Classroom</Heading>
         <Text color="secondary">Your courses, and who's learning them with you.</Text>

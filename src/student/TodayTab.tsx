@@ -34,7 +34,7 @@ export function TodayTab({student, onStart, onOpenJourney}: {student: Student; o
     : struggled ? voice.todayAfterStruggle(next.lesson.title) : pick(voice.today, `${student.id}${today}${done}`);
 
   return (
-    <VStack gap={6} paddingBlockStart={2} className="wydo-stagger">
+    <VStack gap={8} paddingBlockStart={2} className="wydo-stagger">
       <Guide mood={struggled ? 'believe' : next ? 'happy' : 'proud'} line={line} />
       <JourneyStrip student={student} onOpen={onOpenJourney} />
       <VStack gap={2}>

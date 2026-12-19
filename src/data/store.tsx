@@ -3,7 +3,7 @@ import {isStagePassed} from './access';
 import {seedData} from './seed';
 import type {AppData, Student} from './types';
 
-const STORAGE_KEY = 'wydo-community-v9';
+const STORAGE_KEY = 'wydo-community-v10';
 
 function load(): AppData {
   try {
