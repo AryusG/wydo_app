@@ -7,28 +7,30 @@ import {CoursesPage} from './CoursesPage';
 import {StagesPage} from './StagesPage';
 import {CalendarPage} from './CalendarPage';
 import {AdminPage} from './admin/AdminPage';
+import {Dashboard} from './admin/Dashboard';
 import {StudentsPage} from './StudentsPage';
 
-type PageId = 'students' | 'courses' | 'stages' | 'calendar' | 'community' | 'admin';
+type PageId = 'dashboard' | 'students' | 'courses' | 'stages' | 'calendar' | 'community' | 'admin';
 
 const pages: {id: PageId; label: string}[] = [
+  {id: 'dashboard', label: 'Dashboard'},
   {id: 'students', label: 'Students'},
   {id: 'courses', label: 'Courses'},
   {id: 'stages', label: 'Stages'},
   {id: 'calendar', label: 'Calendar'},
   {id: 'community', label: 'Community'},
-  {id: 'admin', label: 'Admin'},
+  {id: 'admin', label: 'Settings'},
 ];
 
 export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPreview: (studentId: string) => void}) {
-    const [page, setPage] = useState<PageId>('students');
+    const [page, setPage] = useState<PageId>('dashboard');
 
   return (
     <AppShell
       variant="surface"
       topNav={
         <TopNav
-          heading={<TopNavHeading heading="WYDO" subheading="Teacher" />}
+          heading={<TopNavHeading heading="WYDO" subheading="Admin view" />}
           centerContent={pages.map(p => (
             <TopNavItem key={p.id} label={p.label} isSelected={page === p.id} onClick={() => setPage(p.id)} />
           ))}
@@ -37,9 +39,10 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
       }
     >
       <Layout
-        contentWidth={page === 'courses' || page === 'community' || page === 'admin' ? 1040 : 720}
+        contentWidth={page === 'dashboard' || page === 'courses' || page === 'community' || page === 'admin' ? 1040 : 720}
         content={
           <LayoutContent padding={5}>
+            {page === 'dashboard' && <Dashboard />}
             {page === 'students' && <StudentsPage onPreview={onPreview} />}
             {page === 'courses' && <CoursesPage />}
             {page === 'stages' && <StagesPage />}

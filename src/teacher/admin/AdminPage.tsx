@@ -5,25 +5,22 @@ import {List} from '@astryxdesign/core/List';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Affiliates} from './Affiliates';
-import {Dashboard} from './Dashboard';
 import {Invite} from './Invite';
 import {Pricing} from './Pricing';
 
-type Section = 'dashboard' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'invite' | 'pricing' | 'affiliates';
 const sections: {id: Section; label: string}[] = [
-  {id: 'dashboard', label: 'Dashboard'},
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
 ];
 
-/** Running the school: numbers, invite link, pricing and affiliates. A sidebar on wide screens. */
+/** Running the school: invite link, pricing and affiliates. A sidebar on wide screens. */
 export function AdminPage() {
-  const [section, setSection] = useState<Section>('dashboard');
+  const [section, setSection] = useState<Section>('invite');
   const isWide = useMediaQuery('(min-width: 860px)');
   const body = (
     <>
-      {section === 'dashboard' && <Dashboard />}
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
       {section === 'affiliates' && <Affiliates />}
@@ -32,7 +29,7 @@ export function AdminPage() {
   if (!isWide) {
     return (
       <VStack gap={6}>
-        <SegmentedControl label="Admin section" layout="fill" size="sm" value={section} onChange={v => setSection(v as Section)}>
+        <SegmentedControl label="Settings section" layout="fill" size="sm" value={section} onChange={v => setSection(v as Section)}>
           {sections.map(s => (
             <SegmentedControlItem key={s.id} value={s.id} label={s.label} />
           ))}
