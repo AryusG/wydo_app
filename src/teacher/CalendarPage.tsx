@@ -13,7 +13,9 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {newId, useStore} from '../data/store';
 import type {CallEvent} from '../data/types';
+import {GoogleConnect} from '../shared/GoogleConnect';
 import {MonthView} from '../shared/MonthView';
+import {isGoogleConnected, newMeetLink} from '../shared/meet';
 import {countdown, eventsFor, isOver, kindLabel, toLocalIso, whenText} from '../shared/calendar';
 
 /** Plan live calls. Students see the ones meant for them in their Calendar tab. */
@@ -31,7 +33,7 @@ export function CalendarPage() {
     const start = on ? new Date(on) : new Date(Date.now() + 2 * 864e5);
     start.setHours(19, 0, 0, 0);
     const id = newId('e');
-    update(d => void d.events.push({id, title: 'Q&A call', kind: 'qa', description: '', startsAt: start.getTime(), minutes: 60, link: '', cohortId: null}));
+    update(d => void d.events.push({id, title: 'Q&A call', kind: 'qa', description: '', startsAt: start.getTime(), minutes: 60, link: isGoogleConnected(data) ? newMeetLink() : '', cohortId: null}));
     setEditingId(id);
   };
   const edit = (recipe: (e: CallEvent) => void) =>
@@ -47,7 +49,10 @@ export function CalendarPage() {
           <Heading level={1}>Calendar</Heading>
           <Text color="secondary">Q&A calls, masterclasses and cohort calls.</Text>
         </VStack>
-        <Button variant="primary" label="Add call" onClick={() => addCall()} />
+        <HStack gap={2} wrap="wrap">
+          <GoogleConnect isCompact />
+          <Button variant="primary" label="Add call" onClick={() => addCall()} />
+        </HStack>
       </HStack>
       <SegmentedControl label="View" value={view} onChange={v => setView(v as 'list' | 'month')}>
         <SegmentedControlItem value="month" label="Month" />
@@ -112,7 +117,18 @@ export function CalendarPage() {
               onChange={v => v && edit(e => void (e.minutes = Number(v)))}
               options={[30, 45, 60, 90, 120].map(m => ({value: String(m), label: `${m} min`}))}
             />
-            <TextInput label="Google Meet link" placeholder="meet.google.com/..." description="Make one at meet.google.com/new, then paste it here. Turn on recording in Meet." value={editing.link} onChange={v => edit(e => void (e.link = v))} />
+            {isGoogleConnected(data) && editing.link ? (
+              <VStack gap={1}>
+                <Text weight="semibold">Google Meet link</Text>
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  <Text color="secondary">{editing.link.replace('https://', '')}</Text>
+                  <Button size="sm" variant="ghost" label="Copy" onClick={() => void navigator.clipboard?.writeText(editing.link)} />
+                </HStack>
+                <Text size="sm" color="secondary">Made automatically. Students get it on their calendar.</Text>
+              </VStack>
+            ) : (
+              <GoogleConnect />
+            )}
             <Selector
               label="Who it's for"
               value={editing.cohortId ?? 'everyone'}

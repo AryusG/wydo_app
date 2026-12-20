@@ -264,3 +264,6 @@
 .map-order circle { fill: var(--color-accent); }
 .map-order text { fill: var(--color-on-accent) !important; font-size: 12px !important; font-weight: 700 !important; }
 .map-order-link { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.55; pointer-events: none; }
+
+/* Every popup scrolls when its content is taller than the screen. */
+.astryx-dialog > div { overflow-y: auto !important; overscroll-behavior: contain; }

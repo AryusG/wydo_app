@@ -97,8 +97,13 @@ export function Enrol() {
     setStep(0);
   };
 
+  /** Earlier steps still missing something. Any tab can be opened, but these block payment. */
+  const missing = steps.filter((_, i) => i < 3 && !stepOk[i]);
+  const isReady = missing.length === 0 && stepOk[3];
+
   const next = () => {
     if (!stepOk[step]) return;
+    if (step === 3 && !isReady) return;
     if (step < 3) setStep(step + 1);
     else if (form.method === 'phone') setIsPayOpen(true);
     else finish(false);
@@ -122,9 +127,9 @@ export function Enrol() {
         />
       )}
 
-      <Stepper activeStep={step} label="Add a student" onStepClick={i => i < step && setStep(i)} density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'withLabel'}}>
+      <Stepper activeStep={step} label="Add a student" onStepClick={setStep} density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'withLabel'}}>
         {steps.map((s, i) => (
-          <Step key={s} step={i} label={s} isOptional={i === 1 && !isMinor} />
+          <Step key={s} step={i} label={s} isOptional={i === 1 && !isMinor} status={i === step ? undefined : stepOk[i] ? 'success' : i < 3 && step === 3 ? 'warning' : undefined} />
         ))}
       </Stepper>
 
@@ -226,6 +231,17 @@ export function Enrol() {
             </>
           )}
 
+          {step === 3 && missing.length > 0 && (
+            <Banner
+              status="warning"
+              title={`Finish ${missing.join(' and ')} first`}
+              description="You can look around any step, but payment can't go through until the earlier steps are filled in."
+              collapsible={false}
+              endContent={
+                <Button size="sm" label={`Go to ${missing[0]}`} onClick={() => setStep(steps.indexOf(missing[0]))} />
+              }
+            />
+          )}
           {step === 3 && plan && (
             <>
               <MetadataList>
@@ -283,7 +299,7 @@ export function Enrol() {
             <Button
               variant="primary"
               label={step < 3 ? 'Next' : form.method === 'phone' ? 'Take payment' : form.method === 'checkout' ? 'Send link' : 'Send invite'}
-              isDisabled={!stepOk[step]}
+              isDisabled={!stepOk[step] || (step === 3 && !isReady)}
               onClick={next}
             />
           </HStack>

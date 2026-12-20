@@ -267,6 +267,8 @@ export type AppData = {
   /** Commission (percent of each payment, every month they stay) a student earns for friends they invite. 0: off. */
   affiliateRate: number;
   events: CallEvent[];
+  /** The admin's Google account, for making Meet links automatically. Demo only: no real sign-in yet. */
+  google?: {isConnected: boolean};
   activity: Activity[];
   outcome: Outcome;
   wins: Win[];

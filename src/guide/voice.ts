@@ -32,9 +32,10 @@ export const voice = {
   reflectAsk: 'Be honest with me. How did that go?',
   reflect: {
     nailed: "Brilliant. Now the real test: could you teach it to someone else? If yes, you truly own it.",
-    tricky: "Which part, exactly? Name it, and it gets smaller. That's how pros practise.",
-    lost: "Good. Lost means you're at the edge of what you know. That's exactly where I want you. Let's dig in.",
   },
+  lostEasier: (title: string) => `Lost is fine. It means we go smaller. Work on "${title}" first, then come back and this will click.`,
+  lostBack: (title: string) => `Lost is fine. Let's step back to "${title}". It builds what this one needs, then we come back.`,
+  lostAgain: "Lost is fine. Watch it again, slower, and stop at the first bit that feels wrong.",
   complete: [
     "You did that. Not luck. You.",
     "See? Hard isn't the same as impossible.",

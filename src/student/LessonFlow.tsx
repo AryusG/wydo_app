@@ -24,7 +24,7 @@ import {hasPlayableEnd} from '../shared/VideoPlayer';
 import {plainText} from '../shared/richText';
 import {FocusScreen} from './FocusScreen';
 
-type Phase = 'lesson' | 'reflect' | 'nailed' | 'tricky' | 'lost' | 'done';
+type Phase = 'lesson' | 'reflect' | 'nailed' | 'lost' | 'done';
 
 /**
  * One lesson in focus. Then Nova asks how it went, and an honest "I'm lost"
@@ -118,8 +118,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
         <VStack gap={6} vAlign="center" minHeight="58dvh">
           <Guide layout="stage" mood="think" line={voice.reflectAsk} />
           <VStack gap={2} className="wydo-stagger">
-            <Button size="lg" width="100%" label="I nailed it" onClick={() => goTo('nailed')} />
-            <Button size="lg" width="100%" label="Some parts were tricky" onClick={() => { markStruggle(); goTo('tricky'); }} />
+            <Button size="lg" width="100%" variant="primary" label="I nailed it" onClick={() => goTo('nailed')} />
             <Button size="lg" width="100%" label="Honestly, I'm lost" onClick={() => { markStruggle(); goTo('lost'); }} />
           </VStack>
         </VStack>
@@ -127,26 +126,60 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
     );
   }
 
-  if (phase === 'nailed' || phase === 'tricky' || phase === 'lost') {
-    const mood = phase === 'nailed' ? 'proud' : phase === 'tricky' ? 'think' : 'believe';
+  if (phase === 'nailed') {
     return (
       <FocusScreen
-        screenKey={phase}
+        screenKey="nailed"
         direction={direction}
         onBack={() => goTo('reflect', 'back')}
-        primaryLabel={phase === 'nailed' ? 'Complete lesson' : subTopics.length > 0 ? 'Go deeper' : 'Try it again'}
-        onPrimary={() => (phase === 'nailed' ? finish() : subTopics.length > 0 ? setIsDeeperOpen(true) : goTo('lesson', 'back'))}
+        primaryLabel="Complete lesson"
+        onPrimary={finish}
+        footerExtra={<Button variant="ghost" width="100%" label="Go back" onClick={() => goTo('reflect', 'back')} />}
+      >
+        <VStack gap={6} vAlign="center" minHeight="58dvh">
+          <Guide layout="stage" mood="proud" line={voice.reflect.nailed} />
+        </VStack>
+      </FocusScreen>
+    );
+  }
+
+  if (phase === 'lost') {
+    // Lost means not passing yet: the guide points at something easier, never "keep going anyway".
+    // Easier first from the lesson's own sub-topics, then from what sits under it on the Learning Map.
+    const fromMap = data.map.nodes
+      .filter(n => n.lessonId === lesson.id)
+      .flatMap(n => n.easierIds)
+      .map(id => data.map.nodes.find(n => n.id === id)?.lessonId)
+      .map(id => (id ? findLesson(data.courses, id)?.lesson : undefined))
+      .filter((l): l is Lesson => l != null && l.id !== lesson.id);
+    const options = subTopics.length ? subTopics : fromMap;
+    const easier = options.find(sub => !student.completedLessonIds.includes(sub.id)) ?? options[0];
+    const previous = !isSubTopic && index > 0 ? courseLessons[index - 1] : undefined;
+    const goBackALesson = () => {
+      if (!previous) return;
+      setDirection('back');
+      setCameBack(false);
+      setPhase('lesson');
+      setTrail([previous.id]);
+    };
+    const line = easier ? voice.lostEasier(easier.title) : previous ? voice.lostBack(previous.title) : voice.lostAgain;
+    return (
+      <FocusScreen
+        screenKey="lost"
+        direction={direction}
+        onBack={() => goTo('reflect', 'back')}
+        primaryLabel={easier ? `Work on ${easier.title}` : previous ? `Go back to ${previous.title}` : 'Try it again, slower'}
+        onPrimary={() => (easier ? (subTopics.length ? goDeeper(easier) : openPath([easier.id])) : previous ? goBackALesson() : goTo('lesson', 'back'))}
         footerExtra={
-          phase === 'nailed' ? undefined : (
-            <VStack gap={1}>
-              {subTopics.length > 0 && <Button variant="ghost" width="100%" label="Try it again first" onClick={() => goTo('lesson', 'back')} />}
-              <Button variant="ghost" width="100%" label="Keep going anyway" onClick={finish} />
-            </VStack>
-          )
+          <VStack gap={1}>
+            {subTopics.length > 1 && <Button variant="ghost" width="100%" label="See all the easier parts" onClick={() => setIsDeeperOpen(true)} />}
+            {easier && previous && <Button variant="ghost" width="100%" label={`Go back to ${previous.title}`} onClick={goBackALesson} />}
+            {(easier || previous) && <Button variant="ghost" width="100%" label="Try this one again" onClick={() => goTo('lesson', 'back')} />}
+          </VStack>
         }
       >
         <VStack gap={6} vAlign="center" minHeight="58dvh">
-          <Guide layout="stage" mood={mood} line={voice.reflect[phase]} />
+          <Guide layout="stage" mood="believe" line={line} />
         </VStack>
         {deeperSheet}
       </FocusScreen>
