@@ -121,7 +121,6 @@ export const seedData: AppData = {
     {
       id: 'c1',
       title: '12-Week Showpiece Challenge',
-      destinationId: 'goal',
       summary: 'Your starter course. Rename it and add your own lessons.',
       folders: [
         {

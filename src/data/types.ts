@@ -70,8 +70,6 @@ export type Course = {
   title: string;
   summary: string;
   folders: Folder[];
-  /** The map node this course ends at. Shown as the final destination when the course is toggled on. */
-  destinationId?: string;
 };
 
 /**
@@ -264,8 +262,10 @@ export type MapNode = {
   title: string;
   /** A line for the admin (and the student) about what this is. */
   note: string;
-  /** The lesson that teaches it: exercises and a check. Learned once that lesson is done. */
+  /** The main lesson that teaches it: exercises and a check. Learned once that lesson is done. Always the first of lessonIds. */
   lessonId: string | null;
+  /** Every lesson that teaches it, in any course. A node can be taught in several courses. */
+  lessonIds?: string[];
   /** Easier concepts the guide can drill down to from here. */
   easierIds: string[];
   /** Where the admin dropped it on the map. Without one, the map lays it out by itself. */

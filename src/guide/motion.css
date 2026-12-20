@@ -205,9 +205,9 @@
 .map-node[role='button']:hover rect, .map-node[role='button']:focus-visible rect { stroke: var(--color-accent); stroke-width: 2; }
 .map-node[role='button']:focus { outline: none; }
 .map-node-step rect { stroke: var(--color-accent); stroke-width: 2; }
-.map-node-outcome rect { fill: var(--color-brand); stroke: none; }
-.map-node-goal rect { stroke: var(--color-text-primary); stroke-width: 2.5; }
-.map-node-outcome text, .map-node-outcome .map-kicker { fill: var(--color-on-brand); }
+/* Dragging a link: the node it would land on. */
+.map-node-target rect { stroke: var(--color-accent); stroke-width: 2.5; }
+.map-link-draft { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 6 5; fill: none; }
 .map-dot { fill: var(--color-error); }
 .map-scroll { overflow: auto; max-height: 72vh; }
 .map-node { transition: opacity 160ms ease; }

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react';
-import {easierOf, stepsOf, tagsOf} from '../data/skills';
+import {below, easierOf, stepsOf, tagsOf} from '../data/skills';
 import {useStore} from '../data/store';
 import type {AppData, MapNode, TechniqueTag} from '../data/types';
 
@@ -77,7 +77,6 @@ export function MapCanvas({
   onOpen,
   order,
   highlight,
-  destinations,
   overlay,
   onAddAt,
   onAddUnder,
@@ -88,7 +87,6 @@ export function MapCanvas({
   /** The course order to show (1, 2, 3...), when a course is toggled on. */
   order: string[] | null;
   highlight: Set<string> | null;
-  destinations: Set<string>;
   overlay: (controls: {zoom: (by: number) => void; fit: () => void}) => ReactNode;
 }) {
   const {data, update} = useStore();
@@ -97,7 +95,6 @@ export function MapCanvas({
     update(d => {
       d.map.nodes = d.map.nodes.filter(n => n.id !== id);
       for (const n of d.map.nodes) n.easierIds = n.easierIds.filter(e => e !== id);
-      for (const c of d.courses) if (c.destinationId === id) c.destinationId = undefined;
     });
   const nodes = [...placed.values()];
   const svgRef = useRef<SVGSVGElement>(null);
@@ -106,6 +103,18 @@ export function MapCanvas({
   const drag = useRef<{id: number; x: number; y: number; moved: boolean} | null>(null);
   const pointers = useRef(new Map<number, {x: number; y: number}>());
   const pinch = useRef<number | null>(null);
+  // Dragging from a node's + to another node links them: the one dropped on goes underneath.
+  const link = useRef<{from: string; id: number; x: number; y: number; moved: boolean} | null>(null);
+  const [linking, setLinking] = useState<{from: string; x: number; y: number; over: string | null} | null>(null);
+  const nodeAt = (pt: {x: number; y: number}) => nodes.find(p => pt.x >= p.x && pt.x <= p.x + W && pt.y >= p.y && pt.y <= p.y + H)?.node.id ?? null;
+  // Linking under is fine unless the target already sits above it, which would make a loop.
+  const canLink = (from: string, to: string) => {
+    if (from === to) return false;
+    const f = data.map.nodes.find(n => n.id === from);
+    const t = data.map.nodes.find(n => n.id === to);
+    if (!f || !t || f.easierIds.includes(to)) return false;
+    return !below(data, t).some(n => n.id === from);
+  };
 
   const fit = useCallback(() => {
     const box = svgRef.current?.getBoundingClientRect();
@@ -154,6 +163,15 @@ export function MapCanvas({
     else pinch.current = null;
   };
   const onMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const l = link.current;
+    if (l && l.id === e.pointerId) {
+      if (!l.moved && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 5) return;
+      l.moved = true;
+      const pt = toMap(e.clientX, e.clientY);
+      const over = nodeAt(pt);
+      setLinking({from: l.from, ...pt, over: over && canLink(l.from, over) ? over : null});
+      return;
+    }
     const prev = pointers.current.get(e.pointerId);
     if (!prev) return;
     pointers.current.set(e.pointerId, {x: e.clientX, y: e.clientY});
@@ -174,6 +192,20 @@ export function MapCanvas({
     setView(v => (v ? {...v, x: v.x + e.clientX - prev.x, y: v.y + e.clientY - prev.y} : v));
   };
   const onUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const l = link.current;
+    if (l && l.id === e.pointerId) {
+      link.current = null;
+      setLinking(null);
+      if (!l.moved) onAddUnder(l.from);
+      else {
+        const to = nodeAt(toMap(e.clientX, e.clientY));
+        if (to && canLink(l.from, to))
+          update(d => {
+            d.map.nodes.find(n => n.id === l.from)?.easierIds.push(to);
+          });
+      }
+      return;
+    }
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
   };
@@ -244,21 +276,29 @@ export function MapCanvas({
               <rect x={ghost.x - W / 2} y={ghost.y - H / 2} width={W} height={H} rx={14} />
             </g>
           )}
+          {linking && placed.get(linking.from) && (
+            <line
+              className="map-link-draft"
+              x1={placed.get(linking.from)!.x + W / 2}
+              y1={placed.get(linking.from)!.y + H}
+              x2={linking.x}
+              y2={linking.y}
+              pointerEvents="none"
+            />
+          )}
           {/* The toggled course's own order, joined up 1 → 2 → 3. */}
           {ordered.slice(1).map((b, i) => {
             const a = ordered[i];
             return <line key={`o-${b.node.id}`} className="map-order-link" x1={a.x + W / 2} y1={a.y + H / 2} x2={b.x + W / 2} y2={b.y + H / 2} />;
           })}
           {nodes.map(p => {
-            const isRoot = destinations.has(p.node.id);
-            // An outcome (where some course ends) always wears a black border, even with no course on.
-            const isGoal = data.courses.some(c => c.destinationId === p.node.id);
+            const isTarget = linking?.over === p.node.id;
             const lit = highlight ? (highlight.has(p.node.id) ? 'is-lit' : 'is-dim') : '';
             const tags = tagsOf(data, p.node);
             return (
               <g
                 key={p.node.id}
-                className={`map-node ${isRoot ? 'map-node-outcome' : isGoal ? 'map-node-goal' : ''} ${isRoot ? '' : lit}`}
+                className={`map-node ${isTarget ? 'map-node-target' : ''} ${lit}`}
                 role="button"
                 tabIndex={0}
                 aria-label={`Open ${p.node.title}`}
@@ -268,22 +308,16 @@ export function MapCanvas({
               >
                 <title>{p.node.title}</title>
                 <rect x={p.x} y={p.y} width={W} height={H} rx={14} />
-                {isRoot && (
-                  <text x={p.x + W / 2} y={p.y + H / 2 - 7} textAnchor="middle" className="map-kicker">
-                    FINAL DESTINATION
-                  </text>
-                )}
-                <text x={p.x + W / 2} y={p.y + H / 2 + (isRoot ? 12 : tags.length ? 0 : 5)} textAnchor="middle">
+                <text x={p.x + W / 2} y={p.y + H / 2 + (tags.length ? 0 : 5)} textAnchor="middle">
                   {clip(p.node.title)}
                 </text>
                 {/* Its techniques, as small coloured dots under the title. */}
-                {!isRoot &&
-                  tags.map((t, i) => (
+                {tags.map((t, i) => (
                     <circle key={t.id} cx={p.x + W / 2 + (i - (tags.length - 1) / 2) * 11} cy={p.y + H - 12} r={3.5} fill={tagFill(t.color)}>
                       <title>{t.label}</title>
                     </circle>
                   ))}
-                {!p.node.lessonId && p.node.id !== data.map.rootId && !isRoot && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
+                {!p.node.lessonId && p.node.id !== data.map.rootId && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
                 {order?.includes(p.node.id) && (
                   <g className="map-order">
                     <circle cx={p.x} cy={p.y} r={12} />
@@ -298,11 +332,13 @@ export function MapCanvas({
                   className="map-add"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Add an easier concept under ${p.node.title}`}
-                  onClick={e => {
+                  aria-label={`Add an easier concept under ${p.node.title}, or drag to another node to link it underneath`}
+                  onPointerDown={e => {
                     e.stopPropagation();
-                    if (!drag.current?.moved) onAddUnder(p.node.id);
+                    link.current = {from: p.node.id, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false};
+                    svgRef.current?.setPointerCapture(e.pointerId);
                   }}
+                  onClick={e => e.stopPropagation()}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();

@@ -4,7 +4,7 @@ import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {findLesson} from '../data/access';
-import {builtFrom, easierOf, tagsOf} from '../data/skills';
+import {builtFrom, easierOf, lessonIdsOf, tagsOf} from '../data/skills';
 import {useStore} from '../data/store';
 import type {MapNode, TechniqueTag} from '../data/types';
 
@@ -36,8 +36,7 @@ export function NodePreview({node, onClose, actions}: {node: MapNode | undefined
   const tags = node ? tagsOf(data, node) : [];
   const from = node ? builtFrom(data, node) : [];
   const under = node ? easierOf(data, node) : [];
-  const lesson = node?.lessonId ? findLesson(data.courses, node.lessonId) : null;
-  const blocks = lesson?.lesson.blocks?.length ?? 0;
+  const lessons = node ? lessonIdsOf(node).map(id => findLesson(data.courses, id)).filter(f => f != null) : [];
   return (
     <Dialog isOpen={node != null} onOpenChange={open => !open && onClose()} width={460} purpose="info">
       {node && (
@@ -55,18 +54,20 @@ export function NodePreview({node, onClose, actions}: {node: MapNode | undefined
             </VStack>
           )}
           <VStack gap={2}>
-            <Text weight="semibold">Lesson</Text>
-            {lesson ? (
-              <VStack gap={1}>
-                <Text>{lesson.lesson.title}</Text>
-                <Text type="supporting" color="secondary">
-                  {[lesson.course.title, lesson.lesson.videoUrl ? 'Video' : null, blocks ? `${blocks} ${blocks === 1 ? 'exercise' : 'exercises'}` : null].filter(Boolean).join(' · ')}
-                </Text>
-                {plain(lesson.lesson.body) && <Text color="secondary">{plain(lesson.lesson.body)}</Text>}
-              </VStack>
-            ) : (
-              <Text color="secondary">No lesson yet.</Text>
-            )}
+            <Text weight="semibold">{lessons.length > 1 ? 'Lessons' : 'Lesson'}</Text>
+            {lessons.length === 0 && <Text color="secondary">No lesson yet.</Text>}
+            {lessons.map(({course, lesson}) => {
+              const blocks = lesson.blocks?.length ?? 0;
+              return (
+                <VStack key={lesson.id} gap={1}>
+                  <Text>{lesson.title}</Text>
+                  <Text type="supporting" color="secondary">
+                    {[course.title, lesson.videoUrl ? 'Video' : null, blocks ? `${blocks} ${blocks === 1 ? 'exercise' : 'exercises'}` : null].filter(Boolean).join(' · ')}
+                  </Text>
+                  {lessons.length === 1 && plain(lesson.body) && <Text color="secondary">{plain(lesson.body)}</Text>}
+                </VStack>
+              );
+            })}
           </VStack>
           <HStack gap={2} hAlign="end" wrap="wrap">
             {actions}

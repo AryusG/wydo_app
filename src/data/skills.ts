@@ -9,7 +9,7 @@ import type {AppData, Feel, MapNode, Student, TechniqueTag} from './types';
 export type Skill = MapNode;
 
 export const nodeById = (data: AppData, id: string) => data.map.nodes.find(n => n.id === id);
-/** The final destination: a node like the others, at the top of the map. */
+/** The top of the map: a node like the others. It's only where the layout starts; any node can be a building block for something bigger. */
 export const rootOf = (data: AppData) => nodeById(data, data.map.rootId);
 /** The big parts right under the destination (what the guide asks about after a try). */
 export const stepsOf = (data: AppData): Skill[] => (rootOf(data)?.easierIds ?? []).map(id => nodeById(data, id)).filter((n): n is Skill => n != null);
@@ -94,4 +94,9 @@ export function builtFrom(data: AppData, node: Skill): TechniqueTag[] {
   const ids = new Set(below(data, node).flatMap(n => n.tags ?? []));
   for (const t of node.tags ?? []) ids.delete(t);
   return (data.techniqueTags ?? []).filter(t => ids.has(t.id));
+}
+
+/** Every lesson that teaches a node. */
+export function lessonIdsOf(node: Skill): string[] {
+  return node.lessonIds?.length ? node.lessonIds : node.lessonId ? [node.lessonId] : [];
 }

@@ -1,10 +1,9 @@
 import {useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
-import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {IconButton} from '@astryxdesign/core/IconButton';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
+import {MultiSelector} from '@astryxdesign/core/MultiSelector';
 import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Icon} from '@astryxdesign/core/Icon';
@@ -13,7 +12,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {ToggleButton} from '@astryxdesign/core/ToggleButton';
 import {CoursesPage} from './CoursesPage';
 import {findLesson, lessonsOf} from '../data/access';
-import {below, easierOf, nodeById} from '../data/skills';
+import {easierOf, lessonIdsOf, nodeById} from '../data/skills';
 import {newId, useStore} from '../data/store';
 import type {AppData, Lesson, MapNode} from '../data/types';
 import {MapCanvas} from './MapGraph';
@@ -37,9 +36,9 @@ function allLessons(data: AppData): {value: string; label: string}[] {
   return out;
 }
 
-/** Which course a node's lesson belongs to, if any. */
-export function courseOfNode(data: AppData, n: MapNode): string | null {
-  return n.lessonId ? (findLesson(data.courses, n.lessonId)?.course.id ?? null) : null;
+/** Every course that teaches a node, through any of its lessons. */
+export function coursesOfNode(data: AppData, n: MapNode): string[] {
+  return [...new Set(lessonIdsOf(n).map(id => findLesson(data.courses, id)?.course.id).filter((c): c is string => c != null))];
 }
 
 /**
@@ -87,28 +86,17 @@ export function MapPage() {
       />
     );
 
-  const inCount = (courseId: string) => data.map.nodes.filter(n => courseOfNode(data, n) === courseId).length;
+  const inCount = (courseId: string) => data.map.nodes.filter(n => coursesOfNode(data, n).includes(courseId)).length;
   // A course sets its own order: the order of its lessons, nested ones included.
   const order = shown.length
     ? shown.flatMap(courseId => {
         const course = data.courses.find(c => c.id === courseId);
         if (!course) return [];
-        const walk = (list: Lesson[]): string[] => list.flatMap(l => [...data.map.nodes.filter(n => n.lessonId === l.id).map(n => n.id), ...walk(l.children ?? [])]);
+        const walk = (list: Lesson[]): string[] => list.flatMap(l => [...data.map.nodes.filter(n => lessonIdsOf(n).includes(l.id)).map(n => n.id), ...walk(l.children ?? [])]);
         return walk(lessonsOf(course));
-      })
+      }).filter((id, i, all) => all.indexOf(id) === i)
     : null;
-  const highlight = shown.length ? new Set(data.map.nodes.filter(n => shown.includes(courseOfNode(data, n) ?? '')).map(n => n.id)) : null;
-  // Each toggled course shows where it ends. Nothing is a final destination until a course is on.
-  const destinations = new Set(
-    shown.flatMap(courseId => {
-      const course = data.courses.find(c => c.id === courseId);
-      if (course?.destinationId && nodeById(data, course.destinationId)) return [course.destinationId];
-      const mine = data.map.nodes.filter(n => courseOfNode(data, n) === courseId);
-      const top = mine.find(n => !mine.some(m => m.easierIds.includes(n.id)));
-      return top ? [top.id] : [];
-    }),
-  );
-  destinations.forEach(d => highlight?.add(d));
+  const highlight = shown.length ? new Set(data.map.nodes.filter(n => coursesOfNode(data, n).some(c => shown.includes(c))).map(n => n.id)) : null;
 
   return (
     <Stack className="map-stage">
@@ -118,7 +106,6 @@ export function MapPage() {
         onAddAt={pos => add(undefined, pos)}
         onAddUnder={id => add(id)}
         highlight={highlight}
-        destinations={destinations}
         overlay={({zoom, fit}) => (
           <>
             {/* Course pills: tap one to light up what that course covers. */}
@@ -146,7 +133,7 @@ export function MapPage() {
             </Card>
             <Card padding={2} elevation="low" className="map-panel map-panel-legend">
               <Text size="sm" color="secondary">
-                Click empty space to add a node. Hover a node for + to add one under it. Pick a course to see where it ends and its order.
+                Click empty space to add a node. Hover a node: click + to add one under it, or drag + onto another node to link it underneath. Pick a course to see its nodes in order.
               </Text>
             </Card>
           </>
@@ -159,7 +146,7 @@ export function MapPage() {
         onClose={() => setPreviewId(null)}
         actions={(() => {
           const n = previewId ? nodeById(data, previewId) : undefined;
-          const found = n?.lessonId ? findLesson(data.courses, n.lessonId) : null;
+          const found = n ? lessonIdsOf(n).map(id => findLesson(data.courses, id)).find(f => f != null) ?? null : null;
           return (
             <>
               <Button
@@ -206,10 +193,7 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
       const n = d.map.nodes.find(x => x.id === id);
       if (n) recipe(n);
     });
-  // Anything already above this node can't go under it, or the map would loop.
-  const above = node ? new Set(data.map.nodes.filter(n => below(data, n).some(b => b.id === node.id)).map(n => n.id)) : new Set<string>();
   const isRoot = node?.id === data.map.rootId;
-  const choices = node ? data.map.nodes.filter(n => n.id !== node.id && n.id !== data.map.rootId && !above.has(n.id)) : [];
 
   return (
     <Dialog isOpen={node != null} onOpenChange={open => !open && onClose()} width={520} padding={0} purpose="info">
@@ -243,37 +227,46 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
               rows={2}
             />
             <TagPicker value={node.tags ?? []} onChange={tags => edit(n => void (n.tags = tags))} />
-            <Selector
-              label="Lesson that teaches it"
-              value={node.lessonId ?? ''}
-              onChange={v => edit(n => void (n.lessonId = v || null))}
-              options={[{value: '', label: 'None yet'}, ...allLessons(data)]}
-            />
-            <CheckboxList label="Easier concepts underneath" description="Where the guide drills down to from here." value={node.easierIds} onChange={v => edit(n => void (n.easierIds = v))}>
-              {choices.map(c => (
-                <CheckboxListItem key={c.id} value={c.id} label={c.title} description={easierOf(data, c).length ? `Has ${easierOf(data, c).length} easier underneath` : undefined} />
-              ))}
-            </CheckboxList>
-            <HStack>
-              <Button size="sm" label="Add a new easier concept" onClick={() => onAddUnder(node.id)} />
-            </HStack>
-            <CheckboxList
-              label="Final destination of"
-              description="When you toggle one of these courses on, this node shows as where it ends."
-              value={data.courses.filter(c => c.destinationId === node.id).map(c => c.id)}
+            <MultiSelector
+              label="Lessons that teach it"
+              description="Pick one in each course that teaches it. The first is the one students start with."
+              placeholder="None yet"
+              hasSearch
+              triggerDisplay="count"
+              formatValue={items => (items.length === 1 ? items[0].label : `${items.length} lessons`)}
+              value={lessonIdsOf(node)}
               onChange={v =>
-                update(d => {
-                  d.courses.forEach(c => {
-                    if (v.includes(c.id)) c.destinationId = node.id;
-                    else if (c.destinationId === node.id) c.destinationId = undefined;
-                  });
+                edit(n => {
+                  n.lessonIds = v;
+                  n.lessonId = v[0] ?? null;
                 })
               }
-            >
-              {data.courses.map(c => (
-                <CheckboxListItem key={c.id} value={c.id} label={c.title} />
-              ))}
-            </CheckboxList>
+              options={allLessons(data)}
+            />
+            {lessonIdsOf(node).length > 0 && (
+              <VStack gap={1}>
+                {lessonIdsOf(node).map(id => {
+                  const f = findLesson(data.courses, id);
+                  return f ? (
+                    <Text key={id} type="supporting" color="secondary">
+                      {f.course.title} › {f.lesson.title}
+                    </Text>
+                  ) : null;
+                })}
+              </VStack>
+            )}
+            <VStack gap={2}>
+              <VStack gap={0}>
+                <Text weight="semibold">Built out of</Text>
+                <Text type="supporting" color="secondary">The easier nodes under it, as on the map. To link another, drag this node's + onto it on the map.</Text>
+              </VStack>
+              <HStack gap={1} wrap="wrap">
+                {easierOf(data, node).map(c => (
+                  <Token key={c.id} label={c.title} onRemove={() => edit(n => void (n.easierIds = n.easierIds.filter(e => e !== c.id)))} />
+                ))}
+                <Button size="sm" variant="ghost" label="New node under it" onClick={() => onAddUnder(node.id)} />
+              </HStack>
+            </VStack>
           </VStack>
           <HStack hAlign="between" padding={4} className="dialog-footer">
             {isRoot ? (
