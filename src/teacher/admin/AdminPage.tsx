@@ -5,15 +5,17 @@ import {List} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Affiliates} from './Affiliates';
+import {Challenge} from './Challenge';
 import {Enrol} from './Enrol';
 import {Invite} from './Invite';
 import {Plans} from './Plans';
 import {Pricing} from './Pricing';
 
-type Section = 'enrol' | 'plans' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'enrol' | 'plans' | 'challenge' | 'invite' | 'pricing' | 'affiliates';
 const sections: {id: Section; label: string}[] = [
   {id: 'enrol', label: 'Add student'},
   {id: 'plans', label: 'Plans'},
+  {id: 'challenge', label: 'Challenge'},
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
@@ -27,6 +29,7 @@ export function AdminPage() {
     <>
       {section === 'enrol' && <Enrol />}
       {section === 'plans' && <Plans />}
+      {section === 'challenge' && <Challenge />}
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
       {section === 'affiliates' && <Affiliates />}
