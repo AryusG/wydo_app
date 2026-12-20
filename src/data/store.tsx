@@ -4,7 +4,7 @@ import {issueOutcomeCertificate} from './record';
 import {seedData} from './seed';
 import type {AppData, Student} from './types';
 
-const STORAGE_KEY = 'wydo-community-v11';
+const STORAGE_KEY = 'wydo-community-v12';
 
 function load(): AppData {
   try {

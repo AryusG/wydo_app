@@ -102,6 +102,12 @@ export type Student = {
   stagePassedAt?: Record<string, number>;
   /** Lessons the student said were tricky or lost them, or went deeper on. Nova remembers. */
   struggledLessonIds?: string[];
+  /** How they chose to learn: try the final level first, or step by step. Both can try the final level any time. */
+  learnMode?: 'try' | 'steps';
+  /** Each go at the final level, with how the student said each part went. */
+  tries?: Attempt[];
+  /** The topics the guide suggested after the last try (skill ids), in order. */
+  plan?: string[];
   /** When the student last opened their notifications (ms). Anything newer shows as new. */
   notificationsReadAt?: number;
   /** Set when a stage has just been passed, so the next visit shows the unlock moment. */
@@ -114,6 +120,12 @@ export type Student = {
   /** Parent or guardian, for students under 18. */
   parent?: {name: string; email: string; phone: string};
 };
+
+/** How hard one part of the final level felt. */
+export type Feel = 'easy' | 'okay' | 'hard';
+
+/** One go at the final level, and the student's answers to the guide's interview. */
+export type Attempt = {at: number; answers: Record<string, Feel>};
 
 export type Reply = {id: string; authorId: string; body: string; createdAt: number};
 

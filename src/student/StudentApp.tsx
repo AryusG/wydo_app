@@ -22,7 +22,7 @@ import {eventsFor, isOver} from '../shared/calendar';
 import {JourneyScreen} from './Journey';
 import {LessonFlow} from './LessonFlow';
 import {Onboarding} from './Onboarding';
-import {TodayTab} from './TodayTab';
+import {InterviewScreen, MapScreen, PlanToday, TryScreen} from './Outcome';
 import {usePreviewBar} from './previewBar';
 import {UnlockScreen} from './UnlockScreen';
 import {CertificateMoment, RecordScreen} from './RecordScreen';
@@ -41,14 +41,53 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   const [tab, setTab] = useState<TabId>('today');
   const [lessonId, setLessonId] = useState<string | null>(null);
   const [isJourneyOpen, setIsJourneyOpen] = useState(false);
+  const [outcomeScreen, setOutcomeScreen] = useState<'try' | 'interview' | 'map' | null>(null);
   const [isRecordOpen, setIsRecordOpen] = useState(false);
   const isWide = useMediaQuery('(min-width: 768px)');
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const student = findStudent(data, studentId);
   if (!student) return null;
 
   if (!student.isOnboarded) {
-    return <Onboarding student={student} isPreview={isPreview} onDone={() => updateStudent(student.id, s => void (s.isOnboarded = true))} />;
+    return (
+      <Onboarding
+        student={student}
+        isPreview={isPreview}
+        onDone={mode => {
+          updateStudent(student.id, s => {
+            s.isOnboarded = true;
+            s.learnMode = mode;
+          });
+          if (mode === 'try') setOutcomeScreen('try');
+        }}
+      />
+    );
+  }
+  if (outcomeScreen === 'try') {
+    return <TryScreen onClose={() => setOutcomeScreen(null)} onDone={() => setOutcomeScreen('interview')} />;
+  }
+  if (outcomeScreen === 'interview') {
+    return (
+      <InterviewScreen
+        student={student}
+        onClose={() => setOutcomeScreen(null)}
+        onStart={id => {
+          setOutcomeScreen(null);
+          if (id) setLessonId(id);
+        }}
+      />
+    );
+  }
+  if (outcomeScreen === 'map') {
+    return (
+      <MapScreen
+        student={student}
+        onClose={() => setOutcomeScreen(null)}
+        onLearn={id => {
+          setOutcomeScreen(null);
+          setLessonId(id);
+        }}
+      />
+    );
   }
   if (lessonId) {
     return <LessonFlow student={student} lessonId={lessonId} isPreview={isPreview} onExit={() => setLessonId(null)} />;
@@ -97,8 +136,8 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
 
   const body = (
     <Stack key={current} className="wydo-in-up">
-      {current === 'today' && <TodayTab student={student} isWide={isDesktop} onStart={setLessonId} onOpenJourney={() => setIsJourneyOpen(true)} />}
-      {current === 'classroom' && <ClassroomTab student={student} onOpenLesson={setLessonId} />}
+      {current === 'today' && <PlanToday student={student} onTry={() => setOutcomeScreen('try')} onOpenMap={() => setOutcomeScreen('map')} onLearn={setLessonId} />}
+      {current === 'classroom' && <ClassroomTab student={student} />}
       {current === 'calendar' && <CalendarTab student={student} />}
       {current === 'community' && (
         <Stack paddingBlockStart={2}>
@@ -111,7 +150,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
 
   // Desktop and tablet: a full-width top bar, like the admin view, and roomier content.
   if (isWide) {
-    const width = (current === 'today' && isDesktop) || current === 'classroom' ? 1040 : current === 'today' ? 640 : current === 'alerts' ? 680 : 760;
+    const width = current === 'classroom' ? 1040 : current === 'today' ? 640 : current === 'alerts' ? 680 : 760;
     return (
       <AppShell
         variant="surface"

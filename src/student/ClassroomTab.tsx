@@ -1,79 +1,56 @@
 import {useState} from 'react';
+import {allSkills, learnedCount} from '../data/skills';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Button} from '@astryxdesign/core/Button';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Grid} from '@astryxdesign/core/Grid';
 import {Heading} from '@astryxdesign/core/Heading';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {classmatesIn, courseProgress, firstName, lookOf, referralsOf, visibleCourses} from '../data/access';
+import {firstName, lookOf, referralsOf} from '../data/access';
 import {Card} from '@astryxdesign/core/Card';
 import {StackItem} from '@astryxdesign/core/Stack';
 import {CopyButton, JOIN_URL} from '../teacher/admin/Invite';
 import {money} from '../teacher/admin/Affiliates';
 import {useStore} from '../data/store';
-import type {Course, Look, Student} from '../data/types';
+import type {Look, Student} from '../data/types';
 import {Nova} from '../guide/Nova';
 import {CharacterBuilder} from './CharacterBuilder';
-import {CourseLessons} from './CoursesTab';
 
 /**
- * Who you're learning with, one course at a time: your cohort first, then
- * everyone else in the school taking the same course.
+ * Who you're learning with: your cohort first, then everyone else in the
+ * school. Lessons live on the home page now, so this is only people.
  */
-export function ClassroomTab({student, onOpenLesson}: {student: Student; onOpenLesson: (lessonId: string) => void}) {
+export function ClassroomTab({student}: {student: Student}) {
   const {data} = useStore();
-  const courses = visibleCourses(data, student);
-  const [courseId, setCourseId] = useState(courses[0]?.id ?? '');
   const [isEditing, setIsEditing] = useState(false);
-  const [view, setView] = useState<'lessons' | 'people'>('lessons');
-  const course = courses.find(c => c.id === courseId) ?? courses[0];
-  if (!course) return <Text color="secondary">Your classroom opens with your first course.</Text>;
-
-  const {cohort, school} = classmatesIn(data, course, student);
+  const everyone = (student.isExample ? [...data.students, student] : data.students).filter(s => s.isOnboarded || s.id === student.id);
+  const mine = (s: Student) => student.cohortId != null && s.cohortId === student.cohortId;
+  const cohort = everyone.filter(mine);
+  const school = everyone.filter(s => !mine(s));
   const cohortName = data.cohorts.find(k => k.id === student.cohortId)?.name;
 
   return (
     <VStack gap={8} paddingBlockStart={2} className="wydo-stagger">
       <VStack gap={1}>
         <Heading level={1}>Classroom</Heading>
-        <Text color="secondary">Your courses, and who's learning them with you.</Text>
+        <Text color="secondary">Who's learning with you.</Text>
       </VStack>
-      {courses.length > 1 &&
-        (courses.length <= 3 ? (
-          <SegmentedControl label="Course" layout="fill" value={course.id} onChange={setCourseId}>
-            {courses.map(c => (
-              <SegmentedControlItem key={c.id} value={c.id} label={c.title} />
-            ))}
-          </SegmentedControl>
-        ) : (
-          <Selector label="Course" isLabelHidden value={course.id} onChange={v => v && setCourseId(v)} options={courses.map(c => ({value: c.id, label: c.title}))} />
-        ))}
-      <SegmentedControl label="Show" layout="fill" value={view} onChange={v => setView(v as 'lessons' | 'people')}>
-        <SegmentedControlItem value="lessons" label="Lessons" />
-        <SegmentedControlItem value="people" label="Classmates" />
-      </SegmentedControl>
-      {view === 'lessons' && <CourseLessons course={course} student={student} onOpenLesson={onOpenLesson} />}
-      {view === 'people' && cohortName && (
-        <People title={`Your cohort · ${cohortName}`} people={cohort} course={course} viewer={student} onEditMe={() => setIsEditing(true)} />
-      )}
-      {view === 'people' && <People
-        title={cohortName ? 'Across the school' : 'Everyone in this course'}
-        people={cohortName ? school : [...cohort, ...school]}
-        course={course}
+      {cohortName && <People title={`Your cohort · ${cohortName}`} people={cohort} viewer={student} onEditMe={() => setIsEditing(true)} />}
+      <People
+        title={cohortName ? 'Across the school' : 'Everyone'}
+        people={cohortName ? school : everyone}
         viewer={student}
         onEditMe={() => setIsEditing(true)}
         empty="Nobody else yet. You're the trailblazer."
-      />}
+      />
       <InviteFriends student={student} />
       <EditCharacter student={student} isOpen={isEditing} onClose={() => setIsEditing(false)} />
     </VStack>
   );
 }
 
-function People({title, people, course, viewer, onEditMe, empty}: {title: string; people: Student[]; course: Course; viewer: Student; onEditMe: () => void; empty?: string}) {
+function People({title, people, viewer, onEditMe, empty}: {title: string; people: Student[]; viewer: Student; onEditMe: () => void; empty?: string}) {
   return (
     <VStack gap={3}>
       <Text weight="semibold">{title}</Text>
@@ -82,13 +59,14 @@ function People({title, people, course, viewer, onEditMe, empty}: {title: string
       ) : (
         <Grid columns={{minWidth: 96}} gap={3}>
           {people.map(p => {
-            const {done, total} = courseProgress(course, p);
+            const done = learnedCount(p);
+            const total = allSkills().length;
             const isMe = p.id === viewer.id;
             const face = (
               <VStack hAlign="center" gap={1}>
                 <Nova look={lookOf(p)} isHeadOnly isStill size={64} />
                 <Text weight={isMe ? 'semibold' : 'normal'} justify="center">{isMe ? 'You' : firstName(p.name)}</Text>
-                <Text type="supporting" color="secondary" justify="center">{done} of {total}</Text>
+                <Text type="supporting" color="secondary" justify="center">{done} of {total} learned</Text>
               </VStack>
             );
             return isMe ? (

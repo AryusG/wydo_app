@@ -201,7 +201,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
     <FocusScreen
       screenKey={`lesson-${currentId}`}
       direction={direction}
-      progress={isSubTopic ? undefined : (index + (wasDone ? 1 : 0.5)) / Math.max(courseLessons.length, 1)}
+      progress={isSubTopic || index < 0 ? undefined : (index + (wasDone ? 1 : 0.5)) / Math.max(courseLessons.length, 1)}
       onClose={isSubTopic ? undefined : onExit}
       onBack={isSubTopic ? goUp : undefined}
       primaryLabel={isSubTopic ? `Back to ${parent?.title || 'lesson'}` : mustWatch ? 'Watch to continue' : mustPass ? 'Pass the check to continue' : wasDone ? 'Back' : 'Continue'}

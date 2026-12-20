@@ -77,7 +77,7 @@ export const seedData: AppData = {
   ],
   activity: demoActivity(),
   outcome: {
-    title: 'Your outcome',
+    title: 'Play your showpiece',
     description: 'The result this whole journey leads to. Write yours in the teacher view, under Stages.',
   },
   wins: [

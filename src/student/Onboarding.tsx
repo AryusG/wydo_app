@@ -1,9 +1,10 @@
 import {useState} from 'react';
+import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
 import {VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {welcome} from '../content/welcome';
-import {firstName, nextStep} from '../data/access';
+import {firstName} from '../data/access';
 import {useStore} from '../data/store';
 import type {Look, Student} from '../data/types';
 import {Center} from '@astryxdesign/core/Center';
@@ -16,13 +17,12 @@ import {hasPlayableEnd, VideoPlayer} from '../shared/VideoPlayer';
 import {FocusScreen} from './FocusScreen';
 
 /** Four steps: the guide says hello, you make your character, the welcome video, then the one first step. */
-export function Onboarding({student, isPreview, onDone}: {student: Student; isPreview: boolean; onDone: () => void}) {
+export function Onboarding({student, isPreview, onDone}: {student: Student; isPreview: boolean; onDone: (mode: 'try' | 'steps') => void}) {
   const {data, updateStudent} = useStore();
   const [look, setLook] = useState<Look>(student.look ?? {hat: 'beanie', color: 'purple', hair: 'pigtails'});
   const [step, setStep] = useState(0);
   const [lastStep, setLastStep] = useState(0);
   const [hasWatched, setHasWatched] = useState(false);
-  const first = nextStep(data, student);
   const mustWatch = hasPlayableEnd(welcome.videoUrl) && !hasWatched;
   const go = (next: number) => {
     setLastStep(step);
@@ -85,14 +85,25 @@ export function Onboarding({student, isPreview, onDone}: {student: Student; isPr
   }
 
   return (
-    <FocusScreen screenKey="ready" direction={direction} progress={1} onBack={() => go(2)} primaryLabel={first ? 'Start my first step' : 'Go to my home'} onPrimary={onDone}>
+    <FocusScreen
+      screenKey="ready"
+      direction={direction}
+      progress={1}
+      onBack={() => go(2)}
+      primaryLabel="Try the final level"
+      onPrimary={() => onDone('try')}
+      footerExtra={<Button variant="ghost" width="100%" label="Learn step by step" onClick={() => onDone('steps')} />}
+    >
       <Confetti />
-      <VStack gap={6} vAlign="center" minHeight="58dvh">
+      <VStack gap={8} vAlign="center" minHeight="58dvh">
         <Heading level={1} type="display-3" justify="center">You're in</Heading>
         <Center className="wydo-pop">
           <Nova look={look} mood="cheer" size={168} />
         </Center>
-        <Text type="large" justify="center">{first ? voice.ready(first.lesson.title) : voice.readyNoLesson}</Text>
+        <VStack gap={2}>
+          <Text type="large" weight="semibold" justify="center">Your goal: {data.outcome.title}</Text>
+          <Text color="secondary" justify="center">Try the real thing first and the guide will tell you what to work on. Or go step by step. You can try the final level any time.</Text>
+        </VStack>
       </VStack>
     </FocusScreen>
   );
