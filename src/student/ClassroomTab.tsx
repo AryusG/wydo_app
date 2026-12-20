@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {allSkills, learnedCount} from '../data/skills';
+import {learnable, learnedCount} from '../data/skills';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Button} from '@astryxdesign/core/Button';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
@@ -51,6 +51,7 @@ export function ClassroomTab({student}: {student: Student}) {
 }
 
 function People({title, people, viewer, onEditMe, empty}: {title: string; people: Student[]; viewer: Student; onEditMe: () => void; empty?: string}) {
+  const {data} = useStore();
   return (
     <VStack gap={3}>
       <Text weight="semibold">{title}</Text>
@@ -59,8 +60,8 @@ function People({title, people, viewer, onEditMe, empty}: {title: string; people
       ) : (
         <Grid columns={{minWidth: 96}} gap={3}>
           {people.map(p => {
-            const done = learnedCount(p);
-            const total = allSkills().length;
+            const done = learnedCount(data, p);
+            const total = learnable(data).length;
             const isMe = p.id === viewer.id;
             const face = (
               <VStack hAlign="center" gap={1}>

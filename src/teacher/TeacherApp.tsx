@@ -3,20 +3,20 @@ import {AppShell} from '@astryxdesign/core/AppShell';
 import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
 import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {CommunityBoard} from '../shared/CommunityBoard';
-import {CoursesPage} from './CoursesPage';
 import {StagesPage} from './StagesPage';
 import {CalendarPage} from './CalendarPage';
 import {Logo} from '../shared/Logo';
 import {AdminPage} from './admin/AdminPage';
 import {Dashboard} from './admin/Dashboard';
 import {StudentsPage} from './StudentsPage';
+import {MapPage} from './MapPage';
 
-type PageId = 'dashboard' | 'students' | 'courses' | 'stages' | 'calendar' | 'community' | 'admin';
+type PageId = 'dashboard' | 'students' | 'map' | 'stages' | 'calendar' | 'community' | 'admin';
 
 const pages: {id: PageId; label: string}[] = [
   {id: 'dashboard', label: 'Dashboard'},
   {id: 'students', label: 'Students'},
-  {id: 'courses', label: 'Courses'},
+  {id: 'map', label: 'Learning Map'},
   {id: 'stages', label: 'Stages'},
   {id: 'calendar', label: 'Calendar'},
   {id: 'community', label: 'Community'},
@@ -40,12 +40,12 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
       }
     >
       <Layout
-        contentWidth={page === 'dashboard' || page === 'courses' || page === 'community' || page === 'admin' ? 1040 : 720}
+        contentWidth={page === 'map' ? 1280 : page === 'dashboard' || page === 'community' || page === 'admin' ? 1040 : 720}
         content={
           <LayoutContent padding={5}>
             {page === 'dashboard' && <Dashboard />}
             {page === 'students' && <StudentsPage onPreview={onPreview} />}
-            {page === 'courses' && <CoursesPage />}
+            {page === 'map' && <MapPage />}
             {page === 'stages' && <StagesPage />}
             {page === 'calendar' && <CalendarPage />}
             {page === 'admin' && <AdminPage />}

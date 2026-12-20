@@ -1,94 +1,82 @@
-import type {Feel, Student} from './types';
+import type {AppData, Feel, MapNode, Student} from './types';
 
 /**
- * The map: the outcome at the top, the parts it's made of under it, and the
- * foundations under each part. Students don't go through it in order. The
- * guide picks what to work on from how their last try went.
- *
- * Placeholder topics for the demo. Each one opens a lesson (its exercises
- * and check), and it counts as learned once that lesson is done.
+ * The learning map as the student sees it, built from what the admin drew:
+ * the outcome, its steps in order, and easier concepts connected underneath.
+ * Students don't go through it in order. The guide picks what to work on
+ * from how their last try went, drilling down to easier concepts as needed.
  */
-export type Skill = {
-  id: string;
-  title: string;
-  /** What the guide asks about this part after a try. Parts only. */
-  question?: string;
-  lessonId: string;
-  foundations?: Skill[];
-};
+export type Skill = MapNode;
 
-export const skillMap: Skill[] = [
-  {
-    id: 'notes', title: 'Reading the notes', question: 'How was reading the notes?', lessonId: 'c1l1',
-    foundations: [
-      {id: 'note-names', title: 'Note names', lessonId: 'c1l1a'},
-      {id: 'ledger-lines', title: 'Notes above and below the staff', lessonId: 'c1l1a1'},
-    ],
-  },
-  {
-    id: 'rhythm', title: 'Rhythm', question: 'How was the rhythm? Did you stay in time?', lessonId: 'c1l3',
-    foundations: [
-      {id: 'counting', title: 'Counting the beat', lessonId: 'c1l1b'},
-      {id: 'fractions', title: 'Halves and quarters of a beat', lessonId: 'c1l1b1'},
-    ],
-  },
-  {
-    id: 'bowing', title: 'Bowing', question: 'How did the bow feel?', lessonId: 'c1l2',
-    foundations: [
-      {id: 'bow-hold', title: 'Bow hold', lessonId: 'c1l1b2'},
-      {id: 'straight-bow', title: 'A straight bow', lessonId: 'c1l1b2a'},
-    ],
-  },
-  {
-    id: 'shifting', title: 'Shifting', question: 'How were the shifts up and down the neck?', lessonId: 'c2l1',
-    foundations: [
-      {id: 'finger-patterns', title: 'Finger patterns', lessonId: 'c3l1'},
-    ],
-  },
-  {
-    id: 'intonation', title: 'Playing in tune', question: 'Did it sound in tune?', lessonId: 'c2l2',
-    foundations: [
-      {id: 'listening', title: 'Hearing high and low', lessonId: 'c3l2'},
-    ],
-  },
-];
+export const nodeById = (data: AppData, id: string) => data.map.nodes.find(n => n.id === id);
+export const stepsOf = (data: AppData): Skill[] => data.map.steps.map(id => nodeById(data, id)).filter((n): n is Skill => n != null);
+export const easierOf = (data: AppData, node: Skill): Skill[] => node.easierIds.map(id => nodeById(data, id)).filter((n): n is Skill => n != null);
+export const isStep = (data: AppData, id: string) => data.map.steps.includes(id);
 
-export const allSkills = (): Skill[] => skillMap.flatMap(p => [p, ...(p.foundations ?? [])]);
-export const skillById = (id: string) => allSkills().find(s => s.id === id);
-export const partOf = (id: string) => skillMap.find(p => p.id === id || p.foundations?.some(f => f.id === id));
-export const isLearned = (student: Student, skill: Skill) => student.completedLessonIds.includes(skill.lessonId);
+/** Everything on the map that has a lesson to learn it with. */
+export const learnable = (data: AppData) => data.map.nodes.filter(n => n.lessonId);
+export const isLearned = (student: Student, node: Skill) => !!node.lessonId && student.completedLessonIds.includes(node.lessonId);
+export const learnedCount = (data: AppData, student: Student) => learnable(data).filter(n => isLearned(student, n)).length;
 
-/** The next thing to learn in one part: its first unlearned foundation, then the part itself. */
-function nextIn(student: Student, part: Skill): Skill | null {
-  return [...(part.foundations ?? []), part].find(s => !isLearned(student, s)) ?? null;
+/** The step a node sits under (itself, if it's a step). */
+export function stepOf(data: AppData, id: string): Skill | undefined {
+  if (isStep(data, id)) return nodeById(data, id);
+  return stepsOf(data).find(step => below(data, step).some(n => n.id === id));
+}
+
+/** Every node under one, nearest first, each once. */
+export function below(data: AppData, node: Skill): Skill[] {
+  const seen = new Set<string>([node.id]);
+  const out: Skill[] = [];
+  const queue = [...easierOf(data, node)];
+  while (queue.length) {
+    const n = queue.shift()!;
+    if (seen.has(n.id)) continue;
+    seen.add(n.id);
+    out.push(n);
+    queue.push(...easierOf(data, n));
+  }
+  return out;
 }
 
 /**
- * The guide's suggestions, at most three. After a try: the parts that felt
- * hard first, then okay ones. Step by step (or no try yet): from the bottom up,
- * part by part.
+ * Drill down: the easiest thing still to learn under a node. Go down while
+ * something underneath isn't learned yet; stop at the first node whose
+ * easier concepts are all learned (or that has none).
  */
-export function suggestPlan(student: Student, answers?: Record<string, Feel>): string[] {
-  const order = answers
-    ? [...skillMap.filter(p => answers[p.id] === 'hard'), ...skillMap.filter(p => answers[p.id] === 'okay')]
-    : skillMap;
+function drillDown(data: AppData, student: Student, node: Skill, seen = new Set<string>()): Skill | null {
+  if (seen.has(node.id)) return null;
+  seen.add(node.id);
+  for (const easier of easierOf(data, node)) {
+    if (isLearned(student, easier)) continue;
+    return drillDown(data, student, easier, seen) ?? easier;
+  }
+  return isLearned(student, node) || !node.lessonId ? null : node;
+}
+
+/**
+ * The guide's suggestions, at most three. After a try: steps that felt hard
+ * first, then okay ones. Step by step (or no try yet): the path in order.
+ */
+export function suggestPlan(data: AppData, student: Student, answers?: Record<string, Feel>): string[] {
+  const steps = stepsOf(data);
+  const order = answers ? [...steps.filter(s => answers[s.id] === 'hard'), ...steps.filter(s => answers[s.id] === 'okay')] : steps;
   const picks: string[] = [];
-  for (const part of order) {
-    const next = nextIn(student, part);
-    if (next) picks.push(next.id);
+  for (const step of order) {
+    const next = drillDown(data, student, step);
+    if (next && !picks.includes(next.id)) picks.push(next.id);
     if (picks.length === 3) break;
   }
   return picks;
 }
 
 /** The student's current plan, dropping anything they've since learned. */
-export function currentPlan(student: Student): string[] {
-  const plan = (student.plan ?? suggestPlan(student)).filter(id => {
-    const s = skillById(id);
-    return s && !isLearned(student, s);
+export function currentPlan(data: AppData, student: Student): string[] {
+  const plan = (student.plan ?? suggestPlan(data, student)).filter(id => {
+    const n = nodeById(data, id);
+    return n && !isLearned(student, n);
   });
-  return plan.length ? plan : suggestPlan(student, student.tries?.at(-1)?.answers);
+  return plan.length ? plan : suggestPlan(data, student, student.tries?.at(-1)?.answers);
 }
 
-export const learnedCount = (student: Student) => allSkills().filter(s => isLearned(student, s)).length;
 export const lastTry = (student: Student) => student.tries?.at(-1);

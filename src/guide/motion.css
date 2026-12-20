@@ -191,3 +191,24 @@
 .path-sway-l1 { transform: translateX(calc(var(--spacing-8) * -1.1)); }
 .path-sway-l2 { transform: translateX(calc(var(--spacing-8) * -1.8)); }
 .path-sway { position: relative; }
+
+/* Admin map graph */
+.map-scroll { overflow-x: auto; background: var(--color-background-muted) !important; }
+.map-graph { display: block; margin-inline: auto; padding: var(--spacing-4); max-width: none; height: auto; }
+.map-link { fill: none; stroke: var(--color-border); stroke-width: 2; }
+.map-link-path { stroke: var(--color-accent); }
+.map-arrow { fill: var(--color-accent); }
+.map-node rect { fill: var(--color-background-card); stroke: var(--color-border); stroke-width: 1.5; }
+.map-node text { fill: var(--color-text-primary, currentColor); font-size: 13px; font-weight: 500; pointer-events: none; }
+.map-node .map-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; fill: var(--color-accent); }
+.map-node[role='button'] { cursor: pointer; }
+.map-node[role='button']:hover rect, .map-node[role='button']:focus-visible rect { stroke: var(--color-accent); stroke-width: 2; }
+.map-node[role='button']:focus { outline: none; }
+.map-node-step rect { stroke: var(--color-accent); stroke-width: 2; }
+.map-node-outcome rect { fill: var(--color-accent); stroke: none; }
+.map-node-outcome text, .map-node-outcome .map-kicker { fill: var(--color-on-accent); }
+.map-dot { fill: var(--color-error); }
+.map-scroll { overflow: auto; max-height: 72vh; }
+.map-node { transition: opacity 160ms ease; }
+.map-node.is-dim { opacity: 0.25; }
+.map-node.is-lit rect { fill: var(--color-accent-muted); stroke: var(--color-accent); stroke-width: 2.5; }

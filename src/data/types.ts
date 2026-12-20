@@ -226,7 +226,31 @@ export type Certificate = {
   isSeen: boolean;
 };
 
+/**
+ * One idea on the learning map. A step on the path is part of the outcome;
+ * an easier concept sits underneath something harder. Links point down, to
+ * what makes this one easier.
+ */
+export type MapNode = {
+  id: string;
+  title: string;
+  /** A line for the admin (and the student) about what this is. */
+  note: string;
+  /** The lesson that teaches it: exercises and a check. Learned once that lesson is done. */
+  lessonId: string | null;
+  /** Easier concepts the guide can drill down to from here. */
+  easierIds: string[];
+};
+
+/** The outcome broken down: a linear path first, then easier concepts connected underneath. */
+export type LearningMap = {
+  /** The path, in order. Each id is a node. */
+  steps: string[];
+  nodes: MapNode[];
+};
+
 export type AppData = {
+  map: LearningMap;
   /** Every certificate issued, to any student. */
   certificates: Certificate[];
   pricing: Pricing;

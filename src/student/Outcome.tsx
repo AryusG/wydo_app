@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState, type ReactNode} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
@@ -9,7 +9,7 @@ import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {firstName} from '../data/access';
-import {allSkills, currentPlan, isLearned, lastTry, learnedCount, partOf, skillById, skillMap, suggestPlan, type Skill} from '../data/skills';
+import {currentPlan, easierOf, isLearned, isStep, lastTry, learnable, learnedCount, nodeById, stepOf, stepsOf, suggestPlan, type Skill} from '../data/skills';
 import {useStore} from '../data/store';
 import type {Feel, Student} from '../data/types';
 import {Confetti} from '../guide/Confetti';
@@ -27,10 +27,10 @@ import {FocusScreen} from './FocusScreen';
 export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Student; onTry: () => void; onOpenMap: () => void; onLearn: (lessonId: string) => void}) {
   const {data} = useStore();
   const tried = lastTry(student);
-  const plan = currentPlan(student).map(skillById).filter((s): s is Skill => s != null);
+  const plan = currentPlan(data, student).map(id => nodeById(data, id)).filter((s): s is Skill => s != null);
   const isFresh = student.learnMode === 'try' && !tried;
-  const total = allSkills().length;
-  const learned = learnedCount(student);
+  const total = learnable(data).length;
+  const learned = learnedCount(data, student);
 
   const line = isFresh
     ? `Let's see where you are, ${firstName(student.name)}. Have a go at the real thing first. It's meant to be hard.`
@@ -72,7 +72,7 @@ export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Studen
             <Text color="secondary">Nothing left on the map. Time to nail the final level.</Text>
           ) : (
             plan.map((s, i) => (
-              <ClickableCard key={s.id} label={`Learn ${s.title}`} variant={i === 0 ? 'default' : 'muted'} elevation={i === 0 ? 'low' : 'none'} padding={4} className="stage-open" onClick={() => onLearn(s.lessonId)}>
+              <ClickableCard key={s.id} label={`Learn ${s.title}`} variant={i === 0 ? 'default' : 'muted'} elevation={i === 0 ? 'low' : 'none'} padding={4} className="stage-open" onClick={() => s.lessonId && onLearn(s.lessonId)}>
                 <HStack gap={3} vAlign="center">
                   <Center width={40} height={40} className={i === 0 ? 'knowledge-node knowledge-node-root' : 'knowledge-node'}>
                     <Text weight="semibold" color="inherit">{i + 1}</Text>
@@ -80,7 +80,7 @@ export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Studen
                   <StackItem size="fill">
                     <VStack gap={0.5}>
                       <Text weight="semibold">{s.title}</Text>
-                      <Text type="supporting" color="secondary">{partOf(s.id)?.id === s.id ? 'Part of the final level' : `Foundation for ${partOf(s.id)?.title}`}</Text>
+                      <Text type="supporting" color="secondary">{isStep(data, s.id) ? 'A step towards the final level' : `Makes ${stepOf(data, s.id)?.title ?? 'a step'} easier`}</Text>
                     </VStack>
                   </StackItem>
                   <Icon icon="chevronRight" color="secondary" />
@@ -127,16 +127,17 @@ const FEELS: {value: Feel; label: string}[] = [
  * Then the plan: what to work on, hardest first.
  */
 export function InterviewScreen({student, onClose, onStart}: {student: Student; onClose: () => void; onStart: (lessonId: string | null) => void}) {
-  const {updateStudent} = useStore();
+  const {data, updateStudent} = useStore();
+  const steps = stepsOf(data);
   const [answers, setAnswers] = useState<Record<string, Feel>>({});
   const [index, setIndex] = useState(0);
   const [lastIndex, setLastIndex] = useState(0);
-  const part = skillMap[index];
-  const isDone = index >= skillMap.length;
+  const part = steps[index];
+  const isDone = index >= steps.length;
   const direction = index >= lastIndex ? 'forward' : 'back';
 
   if (isDone) {
-    const plan = suggestPlan(student, answers).map(skillById).filter((s): s is Skill => s != null);
+    const plan = suggestPlan(data, student, answers).map(id => nodeById(data, id)).filter((s): s is Skill => s != null);
     const allEasy = plan.length === 0 || Object.values(answers).every(a => a === 'easy');
     return (
       <FocusScreen
@@ -163,7 +164,7 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
                   <VStack gap={0.5}>
                     <Text weight="semibold">{s.title}</Text>
                     <Text type="supporting" color="secondary">
-                      Because {partOf(s.id)?.title.toLowerCase()} felt {answers[partOf(s.id)?.id ?? ''] === 'hard' ? 'hard' : 'a bit shaky'}
+                      {isStep(data, s.id) ? `${s.title} felt` : `Under ${stepOf(data, s.id)?.title}, which felt`} {answers[stepOf(data, s.id)?.id ?? ''] === 'hard' ? 'hard' : 'a bit shaky'}
                     </Text>
                   </VStack>
                 </HStack>
@@ -179,7 +180,7 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
     <FocusScreen
       screenKey={`ask-${part.id}`}
       direction={direction}
-      progress={(index + 1) / (skillMap.length + 1)}
+      progress={(index + 1) / (steps.length + 1)}
       onClose={index === 0 ? onClose : undefined}
       onBack={
         index > 0
@@ -191,7 +192,7 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
       }
     >
       <VStack gap={6} vAlign="center" minHeight="58dvh">
-        <Guide layout="stage" mood="think" size={120} line={part.question ?? `How was ${part.title}?`} />
+        <Guide layout="stage" mood="think" size={120} line={`How was ${part.title}?${part.note ? ` ${part.note}` : ''}`} />
         <VStack gap={2} className="wydo-stagger">
           {FEELS.map(f => (
             <Button
@@ -205,10 +206,10 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
                 setAnswers(next);
                 setLastIndex(index);
                 setIndex(index + 1);
-                if (index + 1 >= skillMap.length) {
+                if (index + 1 >= steps.length) {
                   updateStudent(student.id, s => {
                     s.tries = [...(s.tries ?? []), {at: Date.now(), answers: next}];
-                    s.plan = suggestPlan(s, next);
+                    s.plan = suggestPlan(data, s, next);
                   });
                 }
               }}
@@ -226,11 +227,11 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
  */
 export function MapScreen({student, onClose, onLearn}: {student: Student; onClose: () => void; onLearn: (lessonId: string) => void}) {
   const {data} = useStore();
-  const plan = new Set(currentPlan(student));
+  const plan = new Set(currentPlan(data, student));
   const node = (s: Skill, isPart: boolean) => {
     const learned = isLearned(student, s);
     return (
-      <ClickableCard key={s.id} label={`Learn ${s.title}`} variant="muted" padding={3} className="stage-open" onClick={() => onLearn(s.lessonId)}>
+      <ClickableCard label={`Learn ${s.title}`} variant="muted" padding={3} className="stage-open" isDisabled={!s.lessonId} onClick={() => s.lessonId && onLearn(s.lessonId)}>
         <HStack gap={3} vAlign="center">
           <Center width={isPart ? 32 : 26} height={isPart ? 32 : 26} className={learned ? 'knowledge-node knowledge-node-done' : 'knowledge-node'}>
             {learned && <Icon icon="check" size="sm" color="inherit" />}
@@ -241,6 +242,17 @@ export function MapScreen({student, onClose, onLearn}: {student: Student; onClos
           {plan.has(s.id) && <Token label="In your plan" color="purple" size="sm" />}
         </HStack>
       </ClickableCard>
+    );
+  };
+  // Each step, then what's underneath it. A concept shared by two steps shows under both.
+  const branch = (s: Skill, isPart: boolean, seen: Set<string>): ReactNode => {
+    const kids = easierOf(data, s).filter(k => !seen.has(k.id));
+    const next = new Set([...seen, s.id]);
+    return (
+      <VStack key={s.id} gap={2}>
+        {node(s, isPart)}
+        {kids.length > 0 && <VStack gap={2} className="knowledge-branch">{kids.map(k => branch(k, false, next))}</VStack>}
+      </VStack>
     );
   };
   return (
@@ -257,20 +269,11 @@ export function MapScreen({student, onClose, onLearn}: {student: Student; onClos
           </Center>
           <VStack gap={0}>
             <Text weight="semibold">{data.outcome.title}</Text>
-            <Text type="supporting" color="secondary">{learnedCount(student)} of {allSkills().length} learned</Text>
+            <Text type="supporting" color="secondary">{learnedCount(data, student)} of {learnable(data).length} learned</Text>
           </VStack>
         </HStack>
         <VStack gap={4} className="knowledge-branch">
-          {skillMap.map(part => (
-            <VStack key={part.id} gap={2}>
-              {node(part, true)}
-              {(part.foundations ?? []).length > 0 && (
-                <VStack gap={2} className="knowledge-branch">
-                  {part.foundations!.map(f => node(f, false))}
-                </VStack>
-              )}
-            </VStack>
-          ))}
+          {stepsOf(data).map(step => branch(step, true, new Set()))}
         </VStack>
       </VStack>
     </FocusScreen>

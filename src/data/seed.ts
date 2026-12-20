@@ -50,7 +50,23 @@ function demoActivity(): AppData['activity'] {
   return out;
 }
 
+const node = (id: string, title: string, lessonId: string, easierIds: string[] = [], note = ''): AppData['map']['nodes'][number] => ({id, title, note, lessonId, easierIds});
+
 export const seedData: AppData = {
+  // Placeholder map for the Tarantella practice run. The admin renames and relinks everything.
+  map: {
+    steps: ['p1', 'p2', 'p3'],
+    nodes: [
+      node('p1', 'Step 1 (rename me)', 'c1l1', ['e1', 'e2'], 'First part of the piece, in the order you would teach it.'),
+      node('p2', 'Step 2 (rename me)', 'c1l3', ['e3']),
+      node('p3', 'Step 3 (rename me)', 'c2l1', ['e2', 'e4']),
+      node('e1', 'Easier concept A', 'c1l1a', ['e5']),
+      node('e2', 'Easier concept B', 'c1l1b'),
+      node('e3', 'Easier concept C', 'c1l1b1', ['e5']),
+      node('e4', 'Easier concept D', 'c1l2'),
+      node('e5', 'Most basic concept', 'c1l1a1'),
+    ],
+  },
   certificates: [
     {id: 'certa1k2', studentId: 'u2', kind: 'stage', stageId: 's1', title: 'Stage 1', note: 'Placeholder. A note from your teacher.', issuedAt: now - 20 * day, issuedBy: 'teacher', isSeen: true},
   ],
@@ -77,8 +93,8 @@ export const seedData: AppData = {
   ],
   activity: demoActivity(),
   outcome: {
-    title: 'Play your showpiece',
-    description: 'The result this whole journey leads to. Write yours in the teacher view, under Stages.',
+    title: 'Play Tarantella',
+    description: 'Play the whole piece from memory, in tempo, with a clean shift up the A string. Rewrite this in Admin view, under Map.',
   },
   wins: [
     {id: 'w1', authorId: 'u2', stageId: 's1', body: 'Finally got through Lesson 3 without stopping!', createdAt: now - 70 * hour},
@@ -94,7 +110,7 @@ export const seedData: AppData = {
   courses: [
     {
       id: 'c1',
-      title: 'First course',
+      title: '12-Week Showpiece Challenge',
       summary: 'Your starter course. Rename it and add your own lessons.',
       folders: [
         {
