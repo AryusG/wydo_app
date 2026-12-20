@@ -212,3 +212,7 @@
 .map-node { transition: opacity 160ms ease; }
 .map-node.is-dim { opacity: 0.25; }
 .map-node.is-lit rect { fill: var(--color-accent-muted); stroke: var(--color-accent); stroke-width: 2.5; }
+/* Long dialogs: scroll the form, keep the actions in view. */
+.dialog-frame { max-height: 75dvh; min-height: 0; }
+.dialog-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.dialog-footer { flex: none; background: var(--color-background-card); box-shadow: 0 -1px 0 var(--color-border); }
