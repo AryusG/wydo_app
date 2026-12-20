@@ -12,6 +12,7 @@ import {SelectableCardGroup} from '@astryxdesign/core/SelectableCardGroup';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {DottedCircleIcon} from '../../shared/icons';
 import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -97,6 +98,13 @@ export function Enrol() {
     setStep(0);
   };
 
+  /** A step counts as done only when it has something in it (an empty optional step is not done). */
+  const isFilled = [
+    stepOk[0] && form.name.trim() !== '',
+    stepOk[1] && (form.parentName.trim() !== '' || form.parentEmail.trim() !== '' || form.parentPhone.trim() !== ''),
+    stepOk[2],
+    false,
+  ];
   /** Earlier steps still missing something. Any tab can be opened, but these block payment. */
   const missing = steps.filter((_, i) => i < 3 && !stepOk[i]);
   const isReady = missing.length === 0 && stepOk[3];
@@ -129,7 +137,15 @@ export function Enrol() {
 
       <Stepper activeStep={step} label="Add a student" onStepClick={setStep} density="compact" horizontalOptions={{minimumStepWidth: 96, collapsedVariant: 'withLabel'}}>
         {steps.map((s, i) => (
-          <Step key={s} step={i} label={s} isOptional={i === 1 && !isMinor} status={i === step ? undefined : stepOk[i] ? 'success' : i < 3 && step === 3 ? 'warning' : undefined} />
+          <Step
+            key={s}
+            step={i}
+            label={s}
+            isOptional={i === 1 && !isMinor}
+            // Green only when the step is really filled in; anything else shows a dotted circle.
+            status={i !== step && isFilled[i] ? 'success' : undefined}
+            indicator={i === step ? 'auto' : isFilled[i] ? 'auto' : <DottedCircleIcon width={20} height={20} className="step-todo" />}
+          />
         ))}
       </Stepper>
 

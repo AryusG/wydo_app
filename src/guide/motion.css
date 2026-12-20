@@ -267,3 +267,4 @@
 
 /* Every popup scrolls when its content is taller than the screen. */
 .astryx-dialog > div { overflow-y: auto !important; overscroll-behavior: contain; }
+.step-todo { color: var(--color-text-secondary); }

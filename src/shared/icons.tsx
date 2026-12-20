@@ -215,3 +215,12 @@ export function FitIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+/** A dotted circle: a step that isn't done yet. */
+export function DottedCircleIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="8" strokeDasharray="2.5 3" />
+    </svg>
+  );
+}
