@@ -1,3 +1,4 @@
+import {learnable, learnedCount} from '../data/skills';
 import {useState} from 'react';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Button} from '@astryxdesign/core/Button';
@@ -11,7 +12,7 @@ import {IconButton} from '@astryxdesign/core/IconButton';
 import {MapIcon} from '../shared/icons';
 import {KnowledgeTree, LessonPresence} from './Knowledge';
 import {Text} from '@astryxdesign/core/Text';
-import {findLesson, lessonsOf, stageProgress} from '../data/access';
+import {findLesson, lessonsOf} from '../data/access';
 import {useStore} from '../data/store';
 import type {Lesson, Student} from '../data/types';
 import {Confetti} from '../guide/Confetti';
@@ -40,7 +41,6 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
   const [isDeeperOpen, setIsDeeperOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>('lesson');
   const [isMapOpen, setIsMapOpen] = useState(false);
-  const [stageBefore] = useState(student.stageIndex);
 
   const currentId = trail[trail.length - 1];
   const found = findLesson(data.courses, currentId);
@@ -155,9 +155,8 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
 
   if (phase === 'done') {
     // Once a stage passes, the student is already in the next one; show the stage they just finished as full.
-    const passedStage = student.stageIndex > stageBefore;
-    const {done, total} = passedStage ? {done: 1, total: 1} : stageProgress(data, student);
-    const stage = data.stages[stageBefore];
+    const mapDone = learnedCount(data, student);
+    const mapTotal = learnable(data).length;
     return (
       <FocusScreen screenKey="done" direction="up" primaryLabel="Continue" onPrimary={onExit}>
         <Confetti />
@@ -165,10 +164,8 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
           <Heading level={1} justify="center">Lesson complete</Heading>
           <Guide layout="stage" mood="cheer" line={pick(voice.complete, lesson.id)} size={128} />
           <VStack gap={2} width="100%" maxWidth={320}>
-            <ProgressBar label={stage ? `${stage.title} progress` : 'Progress'} value={total ? Math.round((done / total) * 100) : 100} variant="success" />
-            <Text color="secondary" justify="center">
-              {passedStage ? `You've finished ${stage?.title ?? 'this stage'}.` : `${done} of ${total} done in ${stage?.title ?? 'this stage'}.`}
-            </Text>
+            <ProgressBar label="Progress" value={mapTotal ? Math.round((mapDone / mapTotal) * 100) : 100} variant="success" />
+            <Text color="secondary" justify="center">{`${mapDone} of ${mapTotal} on your map learned.`}</Text>
           </VStack>
         </VStack>
       </FocusScreen>

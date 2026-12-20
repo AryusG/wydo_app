@@ -85,7 +85,7 @@ export function CourseLessons({course, student, onOpenLesson}: {course: Course; 
                   label={lesson.title}
                   description={lesson.videoUrl ? 'Video' : 'Reading'}
                   startContent={isDone ? <Icon icon="success" color="success" /> : isAhead ? <Icon icon={LockIcon} color="disabled" /> : <Icon icon={PlayIcon} color="accent" />}
-                  endContent={isNext ? <Token label="Next" color="purple" size="sm" /> : undefined}
+                  endContent={isNext ? <Token label="Next" size="sm" /> : undefined}
                   isDisabled={isAhead}
                   onClick={isAhead ? undefined : () => onOpenLesson(lesson.id)}
                 />

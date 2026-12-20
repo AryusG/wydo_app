@@ -108,16 +108,9 @@ export function Transcript({student}: {student: Student}) {
   const stages = transcriptOf(data, student);
   return (
     <VStack gap={6}>
-      {stages.map(({stage, index, status, passedAt, courses}) => (
+      {stages.map(({stage, courses}) => (
         <VStack key={stage.id} gap={2}>
-          <HStack hAlign="between" vAlign="center" gap={3}>
-            <Heading level={3}>{status === 'ahead' ? `Stage ${index + 1}` : stage.title}</Heading>
-            <Text type="supporting" weight="semibold" color={status === 'passed' ? 'accent' : 'secondary'}>
-              {status === 'passed' ? (passedAt ? `Passed ${formatDate(passedAt)}` : 'Passed') : status === 'current' ? 'In progress' : 'Not yet'}
-            </Text>
-          </HStack>
-          {status !== 'ahead' &&
-            courses.map(({course, lessons, deeper}) => {
+          {courses.map(({course, lessons, deeper}) => {
               const done = lessons.filter(l => l.isDone).length;
               return (
                 <List key={course.id} edge="flush" header={<Text type="supporting" color="secondary">{course.title} · {done} of {lessons.length}</Text>}>
@@ -133,7 +126,6 @@ export function Transcript({student}: {student: Student}) {
                 </List>
               );
             })}
-          {status !== 'ahead' && courses.length === 0 && <Text type="supporting" color="secondary">Nothing to take in this stage yet.</Text>}
         </VStack>
       ))}
     </VStack>

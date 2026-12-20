@@ -17,7 +17,6 @@ const pages: {id: PageId; label: string}[] = [
   {id: 'dashboard', label: 'Dashboard'},
   {id: 'students', label: 'Students'},
   {id: 'map', label: 'Learning Map'},
-  {id: 'stages', label: 'Stages'},
   {id: 'calendar', label: 'Calendar'},
   {id: 'community', label: 'Community'},
   {id: 'admin', label: 'Sales'},

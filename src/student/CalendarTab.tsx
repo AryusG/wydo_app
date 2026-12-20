@@ -15,7 +15,7 @@ import {canJoin, countdown, downloadIcs, eventsFor, isOver, joinLabel, kindLabel
 /** The next call, big, then what's after it, or a month at a glance. Times are in the student's own time zone. */
 export function CalendarTab({student}: {student: Student}) {
   const {data} = useStore();
-  const [view, setView] = useState<'upcoming' | 'month'>('upcoming');
+  const [view, setView] = useState<'upcoming' | 'month'>('month');
   const all = eventsFor(data, student.cohortId);
   const upcoming = all.filter(e => !isOver(e));
   const [next, ...later] = upcoming;
@@ -27,8 +27,8 @@ export function CalendarTab({student}: {student: Student}) {
         <Text color="secondary">Live calls on Google Meet. Times are in your time zone.</Text>
       </VStack>
       <SegmentedControl label="View" layout="fill" value={view} onChange={v => setView(v as 'upcoming' | 'month')}>
-        <SegmentedControlItem value="upcoming" label="Upcoming" />
         <SegmentedControlItem value="month" label="Month" />
+        <SegmentedControlItem value="upcoming" label="Upcoming" />
       </SegmentedControl>
       {view === 'month' ? (
         <MonthView

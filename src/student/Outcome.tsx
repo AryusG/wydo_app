@@ -239,7 +239,7 @@ export function MapScreen({student, onClose, onLearn}: {student: Student; onClos
           <StackItem size="fill">
             <Text weight={isPart ? 'semibold' : 'normal'}>{s.title}</Text>
           </StackItem>
-          {plan.has(s.id) && <Token label="In your plan" color="purple" size="sm" />}
+          {plan.has(s.id) && <Token label="In your plan" size="sm" />}
         </HStack>
       </ClickableCard>
     );

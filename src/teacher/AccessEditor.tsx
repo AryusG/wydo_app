@@ -1,14 +1,12 @@
 import {useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
-import {Heading} from '@astryxdesign/core/Heading';
-import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {cohortCourseIds, findStudent, stageProgress} from '../data/access';
+import {cohortCourseIds, findStudent} from '../data/access';
 import {useStore} from '../data/store';
 import type {AppData, Student} from '../data/types';
 import {ConfirmChange, type PendingChange} from './ConfirmChange';
@@ -37,24 +35,6 @@ function describeChanges(data: AppData, before: Student, after: Student): string
   return lines;
 }
 
-/** Where the student is right now: their stage, and how far through it they are. */
-function StageNow({student}: {student: Student}) {
-  const {data} = useStore();
-  const {done, total} = stageProgress(data, student);
-  const stage = data.stages[student.stageIndex];
-  return (
-    <VStack gap={2}>
-      <Text type="supporting" color="secondary">
-        Right now
-      </Text>
-      <Heading level={3}>
-        {student.isOnboarded ? `${stageName(data, student.stageIndex)} of ${data.stages.length}` : 'Not onboarded yet'}
-      </Heading>
-      {stage?.goal && <Text color="secondary">{stage.goal}</Text>}
-      <ProgressBar label="Lessons done in this stage" value={done} max={Math.max(total, 1)} hasValueLabel formatValueLabel={() => `${done} of ${total} lessons`} />
-    </VStack>
-  );
-}
 
 /**
  * Everything that decides what one student can see. Edits wait until saved;
@@ -111,17 +91,8 @@ function AccessForm({studentId, onRemoved}: {studentId: string; onRemoved?: () =
 
   return (
     <VStack gap={6}>
-      <StageNow student={student} />
-
       <VStack gap={5}>
         <TextInput label="Name" value={draft.name} onChange={value => edit(s => void (s.name = value))} />
-        <Selector
-          label="Stage"
-          description="Students only see what their stage has opened. Passing a stage moves them on by itself."
-          value={String(draft.stageIndex)}
-          onChange={value => edit(s => void (s.stageIndex = Number(value ?? 0)))}
-          options={data.stages.map((_, index) => ({value: String(index), label: stageName(data, index)}))}
-        />
         <Selector
           label="Cohort"
           description={byCohort === 'all' ? undefined : `${cohortName} can open: ${coursesLabel(data, byCohort)}.`}

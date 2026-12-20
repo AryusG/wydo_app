@@ -107,7 +107,7 @@ function Embed({block, onDone}: {block: EmbedBlock; onDone: () => void}) {
 
 const STARTER = `<style>
   body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; text-align: center; }
-  button { font: inherit; padding: 12px 20px; border-radius: 999px; border: none; background: #351ECA; color: white; }
+  button { font: inherit; padding: 12px 20px; border-radius: 999px; border: none; background: #0E0A24; color: white; }
 </style>
 <p id="msg">Tap the button three times.</p>
 <button id="go">Tap</button>

@@ -20,7 +20,7 @@ import {countdown, eventsFor, isOver, kindLabel, toLocalIso, whenText} from '../
 export function CalendarPage() {
   const {data, update} = useStore();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [view, setView] = useState<'list' | 'month'>('list');
+  const [view, setView] = useState<'list' | 'month'>('month');
   const all = eventsFor(data, 'all');
   const upcoming = all.filter(e => !isOver(e));
   const past = all.filter(e => isOver(e)).reverse();
@@ -50,8 +50,8 @@ export function CalendarPage() {
         <Button variant="primary" label="Add call" onClick={() => addCall()} />
       </HStack>
       <SegmentedControl label="View" value={view} onChange={v => setView(v as 'list' | 'month')}>
-        <SegmentedControlItem value="list" label="List" />
         <SegmentedControlItem value="month" label="Month" />
+        <SegmentedControlItem value="list" label="List" />
       </SegmentedControl>
       {view === 'month' ? (
         <MonthView

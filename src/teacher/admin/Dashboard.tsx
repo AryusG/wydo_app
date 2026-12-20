@@ -13,7 +13,8 @@ import {useStore} from '../../data/store';
 import {welcome} from '../../content/welcome';
 import {Nova} from '../../guide/Nova';
 import {timeAgo} from '../../shared/format';
-import {activeByDay, dailyGrid, membersByMonth, needsNudge, overview, perWeek, stageFunnel} from './metrics';
+import {BusinessHealth, MonthlyBreakdown, Retention} from './Business';
+import {activeByDay, dailyGrid, membersByMonth, needsNudge, overview, perWeek} from './metrics';
 
 type Metric = 'members' | 'engagement' | 'lessons' | 'wins';
 type Point = {label: string; value: number};
@@ -44,8 +45,10 @@ export function Dashboard() {
   return (
     <VStack gap={8}>
       <Heading level={1}>Happy {day}, {welcome.teacherName}</Heading>
+      <BusinessHealth />
+      <Retention />
       <VStack gap={4}>
-        <Text weight="semibold">Overview</Text>
+        <Heading level={2}>Learning</Heading>
         <Grid columns={{minWidth: 150, max: 4}} gap={4}>
           {tiles.map(t => (
             <ClickableCard
@@ -75,7 +78,6 @@ export function Dashboard() {
       </VStack>
 
       <Grid columns={{minWidth: 300, max: 2}} gap={8}>
-        <Chart title="Where students are now" kind="bar" points={stageFunnel(data)} height={220} />
         <VStack gap={3}>
           <Text weight="semibold">Needs a nudge</Text>
           {nudge.length === 0 ? (
@@ -94,6 +96,7 @@ export function Dashboard() {
           )}
         </VStack>
       </Grid>
+      <MonthlyBreakdown />
     </VStack>
   );
 }

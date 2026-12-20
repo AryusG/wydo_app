@@ -11,7 +11,7 @@ import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {newId, useStore} from '../data/store';
-import {stageProgress} from '../data/access';
+import {learnable, learnedCount} from '../data/skills';
 import {AccessEditor} from './AccessEditor';
 import {CohortEditor} from './CohortEditor';
 
@@ -46,9 +46,7 @@ export function StudentsPage({onPreview}: {onPreview: (studentId: string) => voi
         <List edge="flush">
           {data.students.map(student => {
             const cohort = data.cohorts.find(c => c.id === student.cohortId)?.name ?? 'No cohort';
-            const stage = data.stages[student.stageIndex]?.title || `Stage ${student.stageIndex + 1}`;
-            const {done, total} = stageProgress(data, student);
-            const where = student.isOnboarded ? `${stage} of ${data.stages.length} · ${done}/${total} lessons` : 'Not onboarded';
+            const where = student.isOnboarded ? `${learnedCount(data, student)} of ${learnable(data).length} on the map learned` : 'Not onboarded';
             const limited = student.courseAccess !== 'all' ? ' · limited courses' : '';
             return (
               <Item

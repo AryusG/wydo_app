@@ -42,7 +42,6 @@ export function CoursesPage() {
       <Heading level={1}>Courses</Heading>
       <Grid columns={{minWidth: 240, max: 3}} gap={5}>
         {data.courses.map(c => {
-          const stage = data.stages.find(s => s.courseIds.includes(c.id));
           const inside = data.students.filter(s => visibleCourses(data, s).some(x => x.id === c.id));
           const count = lessonsOf(c).length;
           return (
@@ -50,7 +49,6 @@ export function CoursesPage() {
               <VStack>
                 <AspectRatio ratio={16 / 8}>
                   <Stack className="course-cover" height="100%" padding={4} vAlign="end">
-                    <Text type="supporting" weight="semibold" color="accent">{stage ? stage.title : 'Not in a stage'}</Text>
                   </Stack>
                 </AspectRatio>
                 <VStack gap={3} padding={4}>

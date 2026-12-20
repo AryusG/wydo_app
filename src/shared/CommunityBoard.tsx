@@ -2,6 +2,7 @@ import {useState, type ReactNode} from 'react';
 import {Avatar} from '@astryxdesign/core/Avatar';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Button} from '@astryxdesign/core/Button';
+import {Card} from '@astryxdesign/core/Card';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {IconButton} from '@astryxdesign/core/IconButton';
 import {Link} from '@astryxdesign/core/Link';
@@ -99,12 +100,21 @@ function SpaceFeed({space, spaces, viewerId, pills, sort, onPickSpace}: {space: 
 
   return (
     <VStack gap={6}>
-      <ClickableCard label="Write something" elevation="low" padding={4} onClick={() => setIsComposing(true)}>
-        <HStack gap={3} vAlign="center">
-          <Face authorId={viewerId} size={40} />
-          <Text type="large" color="secondary">Write something</Text>
-        </HStack>
-      </ClickableCard>
+      {isComposing ? (
+        <Composer
+          viewerId={viewerId}
+          spaces={space ? [space] : spaces}
+          onClose={() => setIsComposing(false)}
+          onPost={(body, spaceId) => update(draft => void draft.posts.push({id: newId('p'), authorId: viewerId, spaceId, body, createdAt: Date.now(), replies: []}))}
+        />
+      ) : (
+        <ClickableCard label="Write something" padding={4} className="post-card" onClick={() => setIsComposing(true)}>
+          <HStack gap={3} vAlign="center">
+            <Face authorId={viewerId} size={40} />
+            <Text type="large" color="secondary">Write something</Text>
+          </HStack>
+        </ClickableCard>
+      )}
       {pills}
       {space && (
         <VStack gap={1}>
@@ -118,7 +128,7 @@ function SpaceFeed({space, spaces, viewerId, pills, sort, onPickSpace}: {space: 
       {posts.length === 0 ? (
         <EmptyState icon={<Icon icon={ChatIcon} size="lg" />} title="Nothing here yet" description="Start the first conversation." />
       ) : (
-        <VStack gap={6}>
+        <VStack gap={4}>
           {posts.map(post => (
             <PostSummary
               key={post.id}
@@ -146,14 +156,6 @@ function SpaceFeed({space, spaces, viewerId, pills, sort, onPickSpace}: {space: 
           />
         </HStack>
       )}
-      <Composer
-        isOpen={isComposing}
-        spaces={space ? [space] : spaces}
-        onClose={() => setIsComposing(false)}
-        onPost={(body, spaceId) =>
-          update(draft => void draft.posts.push({id: newId('p'), authorId: viewerId, spaceId, body, createdAt: Date.now(), replies: []}))
-        }
-      />
     </VStack>
   );
 }
@@ -191,13 +193,15 @@ function Byline({authorId, time, spaceName, onPickSpace}: {authorId: string; tim
 function PostSummary({post, spaceName, onPickSpace, onOpen}: {post: Post; spaceName?: string; onPickSpace: () => void; onOpen: () => void}) {
   const count = post.replies.length;
   return (
-    <VStack gap={2}>
-      <Byline authorId={post.authorId} time={post.createdAt} spaceName={spaceName} onPickSpace={onPickSpace} />
-      <Text>{post.body}</Text>
-      <HStack>
-        <Button variant="ghost" size="sm" label={count === 0 ? 'Reply' : count === 1 ? '1 reply' : `${count} replies`} onClick={onOpen} />
-      </HStack>
-    </VStack>
+    <Card padding={5} className="post-card">
+      <VStack gap={3}>
+        <Byline authorId={post.authorId} time={post.createdAt} spaceName={spaceName} onPickSpace={onPickSpace} />
+        <Text>{post.body}</Text>
+        <HStack>
+          <Button variant="ghost" size="sm" label={count === 0 ? 'Reply' : count === 1 ? '1 reply' : `${count} replies`} onClick={onOpen} />
+        </HStack>
+      </VStack>
+    </Card>
   );
 }
 
@@ -229,16 +233,20 @@ function PostThread({post, spaceName, viewerId, onBack}: {post: Post; spaceName:
           />
         )}
       </HStack>
-      <VStack gap={2}>
-        <Byline authorId={post.authorId} time={post.createdAt} />
-        <Text type="large">{post.body}</Text>
-      </VStack>
-      <VStack gap={5} paddingInlineStart={4}>
+      <Card padding={5} className="post-card">
+        <VStack gap={3}>
+          <Byline authorId={post.authorId} time={post.createdAt} />
+          <Text type="large">{post.body}</Text>
+        </VStack>
+      </Card>
+      <VStack gap={3} paddingInlineStart={6}>
         {post.replies.map(r => (
-          <VStack key={r.id} gap={1}>
-            <Byline authorId={r.authorId} time={r.createdAt} />
-            <Text>{r.body}</Text>
-          </VStack>
+          <Card key={r.id} padding={4} className="post-card">
+            <VStack gap={2}>
+              <Byline authorId={r.authorId} time={r.createdAt} />
+              <Text>{r.body}</Text>
+            </VStack>
+          </Card>
         ))}
       </VStack>
       <VStack gap={2}>
@@ -251,19 +259,34 @@ function PostThread({post, spaceName, viewerId, onBack}: {post: Post; spaceName:
   );
 }
 
-function Composer({isOpen, spaces, onClose, onPost}: {isOpen: boolean; spaces: Space[]; onClose: () => void; onPost: (body: string, spaceId: string) => void}) {
+/**
+ * Writing a post happens in place: the "Write something" card opens into the
+ * post itself, with your name on top and the text where the post's text will
+ * be, so what you see while writing is how it will look.
+ */
+function Composer({viewerId, spaces, onClose, onPost}: {viewerId: string; spaces: Space[]; onClose: () => void; onPost: (body: string, spaceId: string) => void}) {
+  const {data} = useStore();
   const [body, setBody] = useState('');
   const [spaceId, setSpaceId] = useState(spaces.find(s => s.name === 'General')?.id ?? spaces[0]?.id ?? '');
   const target = spaces.find(s => s.id === spaceId) ?? spaces[0];
   return (
-    <BottomSheet label="Write a post" isOpen={isOpen} onOpenChange={open => !open && onClose()} purpose="form" height="hug" padding={5}>
-      <Stack gap={4}>
-        {spaces.length > 1 ? (
-          <Selector label="Post in" value={target?.id ?? ''} onChange={v => v && setSpaceId(v)} options={spaces.map(s => ({value: s.id, label: `# ${s.name}`}))} />
-        ) : (
-          <Heading level={3}>Post in # {target?.name}</Heading>
-        )}
-        <TextArea label="Post" isLabelHidden placeholder="Share something with the group" value={body} onChange={setBody} rows={4} hasAutoFocus />
+    <Card padding={5} className="post-card post-card-writing">
+      <VStack gap={3}>
+        <HStack gap={2} vAlign="center" hAlign="between" wrap="wrap">
+          <HStack gap={2} vAlign="center">
+            <Face authorId={viewerId} size={32} />
+            <VStack>
+              <Text weight="semibold">{authorName(data, viewerId)}</Text>
+              <Text type="supporting" color="secondary">Now</Text>
+            </VStack>
+          </HStack>
+          {spaces.length > 1 ? (
+            <Selector label="Post in" isLabelHidden size="sm" value={target?.id ?? ''} onChange={v => v && setSpaceId(v)} options={spaces.map(s => ({value: s.id, label: `# ${s.name}`}))} />
+          ) : (
+            <Text type="supporting" color="secondary">{`# ${target?.name ?? ''}`}</Text>
+          )}
+        </HStack>
+        <TextArea label="Post" isLabelHidden placeholder="Share something with the group" value={body} onChange={setBody} rows={3} hasAutoFocus />
         <HStack hAlign="end" gap={2}>
           <Button variant="ghost" label="Cancel" onClick={onClose} />
           <Button
@@ -278,8 +301,8 @@ function Composer({isOpen, spaces, onClose, onPost}: {isOpen: boolean; spaces: S
             }}
           />
         </HStack>
-      </Stack>
-    </BottomSheet>
+      </VStack>
+    </Card>
   );
 }
 

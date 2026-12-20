@@ -24,7 +24,6 @@ import {LessonFlow} from './LessonFlow';
 import {Onboarding} from './Onboarding';
 import {InterviewScreen, MapScreen, PlanToday, TryScreen} from './Outcome';
 import {usePreviewBar} from './previewBar';
-import {UnlockScreen} from './UnlockScreen';
 import {CertificateMoment, RecordScreen} from './RecordScreen';
 import '../guide/motion.css';
 
@@ -98,17 +97,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   if (isJourneyOpen) {
     return <JourneyScreen student={student} onClose={() => setIsJourneyOpen(false)} onOpenLesson={id => { setIsJourneyOpen(false); setLessonId(id); }} onOpenRecord={() => setIsRecordOpen(true)} />;
   }
-  if (student.justUnlockedStageIndex != null) {
-    return (
-      <UnlockScreen
-        student={student}
-        onDone={() => {
-          updateStudent(student.id, s => void (s.justUnlockedStageIndex = null));
-          setTab('today');
-        }}
-      />
-    );
-  }
+  // Stages are off for now (Verdy, 2026-12-20), so the stage-unlock screen is skipped.
 
   const newCert = (data.certificates ?? []).find(c => c.studentId === student.id && !c.isSeen);
   if (newCert) {
