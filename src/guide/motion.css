@@ -216,3 +216,21 @@
 .dialog-frame { max-height: 75dvh; min-height: 0; }
 .dialog-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .dialog-footer { flex: none; background: var(--color-background-card); box-shadow: 0 -1px 0 var(--color-border); }
+
+/* Learning Map: a full-screen canvas with the tools floating on top. */
+.map-stage { position: relative; height: 100%; min-height: 0; overflow: hidden; background: var(--color-background-muted); }
+.map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
+.map-canvas:active { cursor: grabbing; }
+.map-grid-dot { fill: var(--color-border); }
+.map-link.is-dim { opacity: 0.2; }
+.map-panel { position: absolute !important; z-index: 1; }
+.map-panel-courses { top: var(--spacing-4); left: var(--spacing-4); max-width: calc(100% - var(--spacing-8)); }
+.map-panel-tools { top: var(--spacing-4); right: var(--spacing-4); }
+.map-panel-zoom { bottom: var(--spacing-4); right: var(--spacing-4); }
+.map-panel-legend { bottom: var(--spacing-4); left: var(--spacing-4); max-width: 60%; }
+@media (max-width: 900px) {
+  .map-panel-courses { right: var(--spacing-3); left: var(--spacing-3); top: var(--spacing-3); max-width: none; }
+  .map-panel-tools { top: auto; right: calc(var(--spacing-3) + var(--spacing-8) * 2); left: var(--spacing-3); bottom: var(--spacing-3); }
+  .map-panel-zoom { bottom: var(--spacing-3); right: var(--spacing-3); }
+  .map-panel-legend { display: none; }
+}

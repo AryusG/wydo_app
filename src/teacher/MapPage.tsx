@@ -2,13 +2,10 @@ import {useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
-import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {IconButton} from '@astryxdesign/core/IconButton';
-import {Item} from '@astryxdesign/core/Item';
-import {List} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
-import {HStack, VStack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
@@ -19,7 +16,10 @@ import {findLesson, lessonsOf} from '../data/access';
 import {below, easierOf, nodeById} from '../data/skills';
 import {newId, useStore} from '../data/store';
 import type {AppData, Lesson, MapNode} from '../data/types';
-import {MapGraph} from './MapGraph';
+import {MapCanvas} from './MapGraph';
+import {FitIcon, MinusIcon, PlusIcon} from '../shared/icons';
+import {Card} from '@astryxdesign/core/Card';
+import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
 
 /** Every lesson in every course, sub-topics included, with where it lives. */
 function allLessons(data: AppData): {value: string; label: string}[] {
@@ -50,95 +50,83 @@ export function MapPage() {
   const [isOutcomeOpen, setIsOutcomeOpen] = useState(false);
   const [isLessons, setIsLessons] = useState(false);
   const [shown, setShown] = useState<string[]>([]);
-  const steps = data.map.steps.map(id => nodeById(data, id)).filter((n): n is MapNode => n != null);
 
   const add = (onPath: boolean, under?: string) => {
     const id = newId('n');
     update(d => {
-      d.map.nodes.push({
-        id,
-        title: onPath ? `Step ${d.map.steps.length + 1}` : 'New concept',
-        note: '',
-        lessonId: null,
-        easierIds: [],
-      });
+      d.map.nodes.push({id, title: onPath ? `Step ${d.map.steps.length + 1}` : 'New concept', note: '', lessonId: null, easierIds: []});
       if (onPath) d.map.steps.push(id);
       if (under) d.map.nodes.find(n => n.id === under)?.easierIds.push(id);
     });
     setEditingId(id);
   };
-  const move = (from: number, to: number) =>
-    update(d => {
-      const [id] = d.map.steps.splice(from, 1);
-      d.map.steps.splice(to, 0, id);
-    });
 
   if (isLessons)
     return (
-      <VStack gap={4}>
-        <HStack>
-          <Button variant="ghost" label="Back to the map" icon={<Icon icon="chevronLeft" />} onClick={() => setIsLessons(false)} />
-        </HStack>
-        <CoursesPage />
-      </VStack>
+      <Layout
+        contentWidth={1040}
+        content={
+          <LayoutContent padding={5}>
+            <VStack gap={4}>
+              <HStack>
+                <Button variant="ghost" label="Back to the map" icon={<Icon icon="chevronLeft" />} onClick={() => setIsLessons(false)} />
+              </HStack>
+              <CoursesPage />
+            </VStack>
+          </LayoutContent>
+        }
+      />
     );
 
   const inCount = (courseId: string) => data.map.nodes.filter(n => courseOfNode(data, n) === courseId).length;
   const highlight = shown.length ? new Set(data.map.nodes.filter(n => shown.includes(courseOfNode(data, n) ?? '')).map(n => n.id)) : null;
 
   return (
-    <VStack gap={6}>
-      <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
-        <VStack gap={1}>
-          <Heading level={1}>Learning Map</Heading>
-          <Text color="secondary">Start with the steps to the outcome in order, then connect easier concepts underneath. The guide drills down through them when a student struggles.</Text>
-        </VStack>
-        <HStack gap={2} wrap="wrap">
-          <Button label="Add step" onClick={() => add(true)} />
-          <Button label="Add concept" onClick={() => add(false)} />
-          <Button variant="ghost" label="Courses and lessons" onClick={() => setIsLessons(true)} />
-        </HStack>
-      </HStack>
-
-      <VStack gap={2}>
-        <Text weight="semibold">Show what each course covers</Text>
-        <HStack gap={2} wrap="wrap">
-          {data.courses.map(c => (
-            <ToggleButton
-              key={c.id}
-              size="sm"
-              label={`${c.title} · ${inCount(c.id)}`}
-              isPressed={shown.includes(c.id)}
-              onPressedChange={on => setShown(list => (on ? [...list, c.id] : list.filter(x => x !== c.id)))}
-            />
-          ))}
-        </HStack>
-      </VStack>
-
-      <MapGraph onOpen={setEditingId} onOpenOutcome={() => setIsOutcomeOpen(true)} highlight={highlight} />
-
-      <VStack gap={3}>
-        <VStack gap={0.5}>
-          <Heading level={2}>Path order</Heading>
-          <Text color="secondary">The steps in the order you'd teach them. Students don't have to follow it.</Text>
-        </VStack>
-        <List edge="outset">
-          {steps.map((n, i) => (
-            <Item
-              key={n.id}
-              label={`${i + 1}. ${n.title}`}
-              description={`${easierOf(data, n).length} easier underneath`}
-              onClick={() => setEditingId(n.id)}
-              endContent={
-                <HStack gap={1}>
-                  <IconButton variant="ghost" size="sm" label={`Move ${n.title} up`} icon={<Icon icon="arrowUp" />} isDisabled={i === 0} onClick={() => move(i, i - 1)} />
-                  <IconButton variant="ghost" size="sm" label={`Move ${n.title} down`} icon={<Icon icon="arrowDown" />} isDisabled={i === steps.length - 1} onClick={() => move(i, i + 1)} />
+    <Stack className="map-stage">
+      <MapCanvas
+        onOpen={setEditingId}
+        onOpenOutcome={() => setIsOutcomeOpen(true)}
+        highlight={highlight}
+        overlay={({zoom, fit}) => (
+          <>
+            <Card padding={3} elevation="med" className="map-panel map-panel-courses">
+              <VStack gap={2}>
+                <Text weight="semibold">Show what each course covers</Text>
+                <HStack gap={1} wrap="wrap">
+                  {data.courses.map(c => (
+                    <ToggleButton
+                      key={c.id}
+                      size="sm"
+                      label={`${c.title} · ${inCount(c.id)}`}
+                      isPressed={shown.includes(c.id)}
+                      onPressedChange={on => setShown(list => (on ? [...list, c.id] : list.filter(x => x !== c.id)))}
+                    />
+                  ))}
                 </HStack>
-              }
-            />
-          ))}
-        </List>
-      </VStack>
+              </VStack>
+            </Card>
+            <Card padding={2} elevation="med" className="map-panel map-panel-tools">
+              <HStack gap={1} wrap="wrap">
+                <Button size="sm" variant="primary" label="Add step" icon={<PlusIcon />} onClick={() => add(true)} />
+                <Button size="sm" label="Add concept" icon={<PlusIcon />} onClick={() => add(false)} />
+                <Button size="sm" variant="ghost" label="Courses and lessons" onClick={() => setIsLessons(true)} />
+              </HStack>
+            </Card>
+            <Card padding={1} elevation="med" className="map-panel map-panel-zoom">
+              <VStack gap={1}>
+                <IconButton variant="ghost" label="Zoom in" icon={<PlusIcon />} onClick={() => zoom(1.25)} />
+                <IconButton variant="ghost" label="Zoom out" icon={<MinusIcon />} onClick={() => zoom(0.8)} />
+                <IconButton variant="ghost" label="Fit the whole map" icon={<FitIcon />} onClick={fit} />
+              </VStack>
+            </Card>
+            <Card padding={2} elevation="low" className="map-panel map-panel-legend">
+              <Text size="sm" color="secondary">
+                Drag to move. Pinch to zoom. Click anything to edit it. Red dot: no lesson yet.
+              </Text>
+            </Card>
+          </>
+        )}
+      />
 
       <Dialog isOpen={isOutcomeOpen} onOpenChange={setIsOutcomeOpen} width={520} padding={5} purpose="info">
         <VStack gap={4}>
@@ -152,7 +140,7 @@ export function MapPage() {
       </Dialog>
 
       <NodeEditor id={editingId} onClose={() => setEditingId(null)} onAddUnder={id => add(false, id)} />
-    </VStack>
+    </Stack>
   );
 }
 
@@ -168,6 +156,12 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
   const above = node ? new Set(data.map.nodes.filter(n => below(data, n).some(b => b.id === node.id)).map(n => n.id)) : new Set<string>();
   const choices = node ? data.map.nodes.filter(n => n.id !== node.id && !above.has(n.id) && !data.map.steps.includes(n.id)) : [];
   const onPath = node ? data.map.steps.includes(node.id) : false;
+  const index = node ? data.map.steps.indexOf(node.id) : -1;
+  const moveTo = (to: number) =>
+    update(d => {
+      const [moved] = d.map.steps.splice(index, 1);
+      d.map.steps.splice(to, 0, moved);
+    });
 
   return (
     <Dialog isOpen={node != null} onOpenChange={open => !open && onClose()} width={520} padding={0} purpose="info">
@@ -194,6 +188,13 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
                 })
               }
             />
+            {onPath && (
+              <HStack gap={2} vAlign="center">
+                <Text color="secondary">{`Step ${index + 1} of ${data.map.steps.length} on the path`}</Text>
+                <Button size="sm" label="Move earlier" isDisabled={index <= 0} onClick={() => moveTo(index - 1)} />
+                <Button size="sm" label="Move later" isDisabled={index >= data.map.steps.length - 1} onClick={() => moveTo(index + 1)} />
+              </HStack>
+            )}
             <CheckboxList label="Easier concepts underneath" description="Where the guide drills down to from here." value={node.easierIds} onChange={v => edit(n => void (n.easierIds = v))}>
               {choices.map(c => (
                 <CheckboxListItem key={c.id} value={c.id} label={c.title} description={easierOf(data, c).length ? `Has ${easierOf(data, c).length} easier underneath` : undefined} />

@@ -24,7 +24,7 @@ const pages: {id: PageId; label: string}[] = [
 ];
 
 export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPreview: (studentId: string) => void}) {
-    const [page, setPage] = useState<PageId>('dashboard');
+  const [page, setPage] = useState<PageId>('dashboard');
 
   return (
     <AppShell
@@ -39,20 +39,23 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
         />
       }
     >
-      <Layout
-        contentWidth={page === 'map' ? 1280 : page === 'dashboard' || page === 'community' || page === 'admin' ? 1040 : 720}
-        content={
-          <LayoutContent padding={5}>
-            {page === 'dashboard' && <Dashboard />}
-            {page === 'students' && <StudentsPage onPreview={onPreview} />}
-            {page === 'map' && <MapPage />}
-            {page === 'stages' && <StagesPage />}
-            {page === 'calendar' && <CalendarPage />}
-            {page === 'admin' && <AdminPage />}
-            {page === 'community' && <CommunityBoard viewerId="teacher" cohort="all" />}
-          </LayoutContent>
-        }
-      />
+      {page === 'map' ? (
+        <MapPage />
+      ) : (
+        <Layout
+          contentWidth={page === 'dashboard' || page === 'community' || page === 'admin' ? 1040 : 720}
+          content={
+            <LayoutContent padding={5}>
+              {page === 'dashboard' && <Dashboard />}
+              {page === 'students' && <StudentsPage onPreview={onPreview} />}
+              {page === 'stages' && <StagesPage />}
+              {page === 'calendar' && <CalendarPage />}
+              {page === 'admin' && <AdminPage />}
+              {page === 'community' && <CommunityBoard viewerId="teacher" cohort="all" />}
+            </LayoutContent>
+          }
+        />
+      )}
     </AppShell>
   );
 }
