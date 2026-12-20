@@ -258,6 +258,10 @@
 .map-add circle { fill: var(--color-accent); }
 .map-add path { stroke: var(--color-on-accent); stroke-width: 2; stroke-linecap: round; }
 .map-add:focus { outline: none; }
+.map-remove circle { fill: var(--color-background-card); stroke: var(--color-border); stroke-width: 1; }
+.map-remove path { stroke: var(--color-text-primary); }
+.map-remove:hover circle { fill: var(--color-accent); stroke: none; }
+.map-remove:hover path { stroke: var(--color-on-accent); }
 .map-node rect.map-hover-pad, .map-node[role='button']:hover rect.map-hover-pad { fill: transparent !important; stroke: none !important; }
 .map-node.is-lit rect.map-hover-pad { fill: transparent !important; stroke: none !important; }
 /* A toggled course's own order on the map */

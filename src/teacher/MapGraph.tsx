@@ -84,8 +84,14 @@ export function MapCanvas({
   destinations: Set<string>;
   overlay: (controls: {zoom: (by: number) => void; fit: () => void}) => ReactNode;
 }) {
-  const {data} = useStore();
+  const {data, update} = useStore();
   const {placed, width, height} = layout(data);
+  const remove = (id: string) =>
+    update(d => {
+      d.map.nodes = d.map.nodes.filter(n => n.id !== id);
+      for (const n of d.map.nodes) n.easierIds = n.easierIds.filter(e => e !== id);
+      for (const c of d.courses) if (c.destinationId === id) c.destinationId = undefined;
+    });
   const nodes = [...placed.values()];
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View | null>(null);
@@ -293,6 +299,29 @@ export function MapCanvas({
                   <circle cx={p.x + W / 2} cy={p.y + H + 14} r={11} />
                   <path d={`M${p.x + W / 2 - 5} ${p.y + H + 14} h10 M${p.x + W / 2} ${p.y + H + 9} v10`} />
                 </g>
+                {/* Hover a node: an X in its top-right corner deletes it (never the top of the map). */}
+                {p.node.id !== data.map.rootId && (
+                  <g
+                    className="map-add map-remove"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Delete ${p.node.title}`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      if (!drag.current?.moved) remove(p.node.id);
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        remove(p.node.id);
+                      }
+                    }}
+                  >
+                    <circle cx={p.x + W} cy={p.y} r={10} />
+                    <path d={`M${p.x + W - 3.5} ${p.y - 3.5} l7 7 M${p.x + W + 3.5} ${p.y - 3.5} l-7 7`} />
+                  </g>
+                )}
               </g>
             );
           })}
