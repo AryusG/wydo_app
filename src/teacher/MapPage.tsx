@@ -86,6 +86,17 @@ export function MapPage() {
       })
     : null;
   const highlight = shown.length ? new Set(data.map.nodes.filter(n => shown.includes(courseOfNode(data, n) ?? '')).map(n => n.id)) : null;
+  // Each toggled course shows where it ends. Nothing is a final destination until a course is on.
+  const destinations = new Set(
+    shown.flatMap(courseId => {
+      const course = data.courses.find(c => c.id === courseId);
+      if (course?.destinationId && nodeById(data, course.destinationId)) return [course.destinationId];
+      const mine = data.map.nodes.filter(n => courseOfNode(data, n) === courseId);
+      const top = mine.find(n => !mine.some(m => m.easierIds.includes(n.id)));
+      return top ? [top.id] : [];
+    }),
+  );
+  destinations.forEach(d => highlight?.add(d));
 
   return (
     <Stack className="map-stage">
@@ -95,6 +106,7 @@ export function MapPage() {
         onAddAt={pos => add(undefined, pos)}
         onAddUnder={id => add(id)}
         highlight={highlight}
+        destinations={destinations}
         overlay={({zoom, fit}) => (
           <>
             {/* Course pills: tap one to light up what that course covers. */}
@@ -124,7 +136,7 @@ export function MapPage() {
             </Card>
             <Card padding={2} elevation="low" className="map-panel map-panel-legend">
               <Text size="sm" color="secondary">
-                Click empty space to add a node. Hover a node for + to add one under it. Pick a course to see its order.
+                Click empty space to add a node. Hover a node for + to add one under it. Pick a course to see where it ends and its order.
               </Text>
             </Card>
           </>
@@ -156,7 +168,7 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
         <VStack className="dialog-frame">
           {/* The form scrolls; Delete and Done stay pinned at the bottom. */}
           <VStack gap={4} padding={5} className="dialog-scroll">
-            <DialogHeader title={isRoot ? 'Final destination' : 'Node'} onOpenChange={open => !open && onClose()} />
+            <DialogHeader title="Node" onOpenChange={open => !open && onClose()} />
             <TextInput
               label="Name"
               value={node.title}
@@ -170,7 +182,7 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
             />
             <TextArea
               label="Note"
-              description={isRoot ? 'What students will be able to do.' : 'Optional. Students see it when the guide asks about this.'}
+              description="Optional. Students see it when the guide asks about this."
               value={node.note}
               onChange={v =>
                 update(d => {
@@ -187,7 +199,7 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
               onChange={v => edit(n => void (n.lessonId = v || null))}
               options={[{value: '', label: 'None yet'}, ...allLessons(data)]}
             />
-            <CheckboxList label={isRoot ? 'The big parts underneath' : 'Easier concepts underneath'} description="Where the guide drills down to from here." value={node.easierIds} onChange={v => edit(n => void (n.easierIds = v))}>
+            <CheckboxList label="Easier concepts underneath" description="Where the guide drills down to from here." value={node.easierIds} onChange={v => edit(n => void (n.easierIds = v))}>
               {choices.map(c => (
                 <CheckboxListItem key={c.id} value={c.id} label={c.title} description={easierOf(data, c).length ? `Has ${easierOf(data, c).length} easier underneath` : undefined} />
               ))}
@@ -195,10 +207,27 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
             <HStack>
               <Button size="sm" label="Add a new easier concept" onClick={() => onAddUnder(node.id)} />
             </HStack>
+            <CheckboxList
+              label="Final destination of"
+              description="When you toggle one of these courses on, this node shows as where it ends."
+              value={data.courses.filter(c => c.destinationId === node.id).map(c => c.id)}
+              onChange={v =>
+                update(d => {
+                  d.courses.forEach(c => {
+                    if (v.includes(c.id)) c.destinationId = node.id;
+                    else if (c.destinationId === node.id) c.destinationId = undefined;
+                  });
+                })
+              }
+            >
+              {data.courses.map(c => (
+                <CheckboxListItem key={c.id} value={c.id} label={c.title} />
+              ))}
+            </CheckboxList>
           </VStack>
           <HStack hAlign="between" padding={4} className="dialog-footer">
             {isRoot ? (
-              <Text type="supporting" color="secondary">The final destination can't be deleted.</Text>
+              <Text type="supporting" color="secondary">The top of the map can't be deleted.</Text>
             ) : (
             <Button
               variant="ghost"

@@ -46,6 +46,8 @@ export type Course = {
   title: string;
   summary: string;
   folders: Folder[];
+  /** The map node this course ends at. Shown as the final destination when the course is toggled on. */
+  destinationId?: string;
 };
 
 /**

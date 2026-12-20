@@ -70,6 +70,7 @@ export function MapCanvas({
   onOpen,
   order,
   highlight,
+  destinations,
   overlay,
   onAddAt,
   onAddUnder,
@@ -80,6 +81,7 @@ export function MapCanvas({
   /** The course order to show (1, 2, 3...), when a course is toggled on. */
   order: string[] | null;
   highlight: Set<string> | null;
+  destinations: Set<string>;
   overlay: (controls: {zoom: (by: number) => void; fit: () => void}) => ReactNode;
 }) {
   const {data} = useStore();
@@ -238,7 +240,7 @@ export function MapCanvas({
             return <line key={`o-${b.node.id}`} className="map-order-link" x1={a.x + W / 2} y1={a.y + H / 2} x2={b.x + W / 2} y2={b.y + H / 2} />;
           })}
           {nodes.map(p => {
-            const isRoot = p.node.id === data.map.rootId;
+            const isRoot = destinations.has(p.node.id);
             const lit = highlight ? (highlight.has(p.node.id) ? 'is-lit' : 'is-dim') : '';
             return (
               <g
@@ -261,7 +263,7 @@ export function MapCanvas({
                 <text x={p.x + W / 2} y={p.y + H / 2 + (isRoot ? 12 : 5)} textAnchor="middle">
                   {clip(p.node.title)}
                 </text>
-                {!p.node.lessonId && !isRoot && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
+                {!p.node.lessonId && p.node.id !== data.map.rootId && !isRoot && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
                 {order?.includes(p.node.id) && (
                   <g className="map-order">
                     <circle cx={p.x} cy={p.y} r={12} />
