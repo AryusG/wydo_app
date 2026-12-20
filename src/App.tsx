@@ -27,7 +27,7 @@ type Mode = 'admin' | 'student';
 function ModeSwitch({mode, onChange}: {mode: Mode; onChange: (mode: Mode) => void}) {
   const isNarrow = useMediaQuery('(max-width: 600px)');
   return (
-    <SegmentedControl label="View" size="sm" value={mode} onChange={value => onChange(value as Mode)}>
+    <SegmentedControl label="View" value={mode} onChange={value => onChange(value as Mode)}>
       <SegmentedControlItem value="admin" label={isNarrow ? 'Admin' : 'Admin view'} />
       <SegmentedControlItem value="student" label={isNarrow ? 'Student' : 'Student view'} />
     </SegmentedControl>
