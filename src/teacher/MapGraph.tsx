@@ -229,9 +229,6 @@ export function MapCanvas({
           {ghost && (
             <g className="map-ghost" pointerEvents="none">
               <rect x={ghost.x - W / 2} y={ghost.y - H / 2} width={W} height={H} rx={14} />
-              <text x={ghost.x} y={ghost.y + 5} textAnchor="middle">
-                + New concept
-              </text>
             </g>
           )}
           {/* The toggled course's own order, joined up 1 → 2 → 3. */}

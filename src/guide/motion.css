@@ -249,9 +249,8 @@
 .map-panel-courses button[aria-pressed='true'] { background: var(--color-accent) !important; color: var(--color-on-accent) !important; box-shadow: none !important; }
 @media (max-width: 900px) { .map-panel-courses { max-width: none; } }
 /* Adding on the map */
-.map-bg { cursor: copy; }
-.map-ghost rect { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.6; }
-.map-ghost text { fill: var(--color-text-secondary); font-size: 13px; }
+.map-bg { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M12 4v16M4 12h16' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M12 4v16M4 12h16' stroke='%230E0A24' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, crosshair; }
+.map-ghost rect { fill: none; stroke: var(--color-text-secondary); stroke-width: 1; stroke-dasharray: 5 5; opacity: 0.3; }
 .map-hover-pad { fill: transparent; }
 .map-add { opacity: 0; transition: opacity 120ms ease; cursor: pointer; }
 .map-node:hover .map-add, .map-add:focus-visible { opacity: 1; }
