@@ -14,7 +14,7 @@ import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Theme} from '@astryxdesign/core/theme';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {themes, defaultThemeSlug} from './astryx-themes';
-import {EXAMPLE_STUDENT_ID, findStudent} from './data/access';
+import {EXAMPLE_STUDENT_ID, findStudent, firstName} from './data/access';
 import {StoreProvider, useStore} from './data/store';
 import {StudentApp} from './student/StudentApp';
 import {PreviewBarContext} from './student/previewBar';
@@ -87,7 +87,7 @@ function PreviewFrame({studentId, onStudentChange, onOpenAccess, modeSwitch}: {s
     <Stack className="preview-bar" paddingInline={3} paddingBlockStart={2} paddingBlockEnd={4}>
       <HStack gap={2} vAlign="center">
         <StackItem size="fill">
-          <Button size="sm" variant="ghost" label={isExample ? 'Example student' : student?.name ?? ''} tooltip="View as another student" onClick={() => setIsPickerOpen(true)} />
+          <Button size="sm" variant="ghost" label={isExample ? 'Example' : firstName(student?.name ?? '')} tooltip="View as another student" onClick={() => setIsPickerOpen(true)} />
         </StackItem>
         <Button size="sm" label="Access" onClick={onOpenAccess} />
         {modeSwitch}

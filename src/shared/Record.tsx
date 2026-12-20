@@ -90,7 +90,7 @@ export function CertificateList({certs, onOpen, endContent}: {certs: Certificate
           key={cert.id}
           label={cert.title}
           description={`${cert.kind === 'outcome' ? 'Outcome' : cert.kind === 'stage' ? 'Stage' : 'Certificate'} · ${formatDate(cert.issuedAt)}`}
-          startContent={<Icon icon={FlagIcon} color="accent" />}
+          startContent={<Icon icon={FlagIcon} color="primary" />}
           endContent={endContent?.(cert)}
           onClick={() => onOpen(cert)}
         />
@@ -112,7 +112,7 @@ export function Transcript({student}: {student: Student}) {
         <VStack key={stage.id} gap={2}>
           <HStack hAlign="between" vAlign="center" gap={3}>
             <Heading level={3}>{status === 'ahead' ? `Stage ${index + 1}` : stage.title}</Heading>
-            <Text type="supporting" weight="semibold" color={status === 'passed' ? 'accent' : 'secondary'}>
+            <Text type="supporting" weight="semibold" color={status === 'passed' ? 'primary' : 'secondary'}>
               {status === 'passed' ? (passedAt ? `Passed ${formatDate(passedAt)}` : 'Passed') : status === 'current' ? 'In progress' : 'Not yet'}
             </Text>
           </HStack>
@@ -125,11 +125,11 @@ export function Transcript({student}: {student: Student}) {
                     <Item
                       key={lesson.id}
                       label={lesson.title}
-                      startContent={<Icon icon={isDone ? 'check' : LockIcon} size="sm" color={isDone ? 'accent' : 'disabled'} />}
+                      startContent={<Icon icon={isDone ? 'check' : LockIcon} size="sm" color={isDone ? 'primary' : 'disabled'} />}
                       endContent={<Text type="supporting" color="secondary">{isDone ? (doneAt ? formatDate(doneAt) : 'Done') : ''}</Text>}
                     />
                   ))}
-                  {deeper > 0 && <Item label={`Went deeper on ${deeper} sub-topic${deeper === 1 ? '' : 's'}`} startContent={<Icon icon="check" size="sm" color="accent" />} />}
+                  {deeper > 0 && <Item label={`Went deeper on ${deeper} sub-topic${deeper === 1 ? '' : 's'}`} startContent={<Icon icon="check" size="sm" color="primary" />} />}
                 </List>
               );
             })}

@@ -639,6 +639,10 @@
     --astryx-section-padding: var(--spacing-3);
   }
 
+  .astryx-tab-indicator {
+    background-color: var(--color-text-primary);
+  }
+
   .astryx-banner[data-status="success"] {
     box-shadow: inset 0 0 0 1px var(--color-border-success);
   }

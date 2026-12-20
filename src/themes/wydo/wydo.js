@@ -533,6 +533,11 @@ export const wydoTheme = {
         "padding": "var(--spacing-3)"
       }
     },
+    "tab-indicator": {
+      "base": {
+        "backgroundColor": "var(--color-text-primary)"
+      }
+    },
     "banner": {
       "status:success": {
         "boxShadow": "inset 0 0 0 1px var(--color-border-success)"
