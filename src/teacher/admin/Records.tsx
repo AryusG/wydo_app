@@ -1,109 +1,34 @@
 import {useState} from 'react';
-import {Avatar} from '@astryxdesign/core/Avatar';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
 import {IconButton} from '@astryxdesign/core/IconButton';
-import {Item} from '@astryxdesign/core/Item';
-import {List} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {certificatesOf, formatDate, hasReachedOutcome} from '../../data/record';
+import {certificatesOf, hasReachedOutcome} from '../../data/record';
 import {newId, useStore} from '../../data/store';
 import type {Certificate, Student} from '../../data/types';
 import {CertificateList, PrintableCertificate, Transcript} from '../../shared/Record';
 
 /**
- * Transcripts and certificates. Every student's record, the certificates
- * issued, and a way to issue or take one back by hand.
+ * One student's progress record and certificates, inside their profile.
+ * Reaching the outcome issues a certificate on its own; others can be issued by hand.
  */
-export function Records() {
-  const {data} = useStore();
-  const [studentId, setStudentId] = useState<string | null>(null);
-  const [viewing, setViewing] = useState<Certificate | null>(null);
-  const certs = [...(data.certificates ?? [])].sort((a, b) => b.issuedAt - a.issuedAt);
-  const student = data.students.find(s => s.id === studentId) ?? null;
-  const viewingStudent = viewing ? data.students.find(s => s.id === viewing.studentId) : null;
-
-  return (
-    <VStack gap={8}>
-      <VStack gap={1}>
-        <Heading level={1}>Records</Heading>
-        <Text color="secondary">Each student's progress, and their certificates. Reaching the outcome issues one on its own. You can issue others by hand.</Text>
-      </VStack>
-
-      <VStack gap={3}>
-        <Heading level={2}>Students</Heading>
-        <List edge="flush">
-          {data.students.map(s => {
-            const count = certificatesOf(data, s.id).length;
-            const where = hasReachedOutcome(data, s) ? 'Reached the outcome' : `${data.stages[s.stageIndex]?.title ?? 'Stage'} · ${s.completedLessonIds.length} lessons done`;
-            return (
-              <Item
-                key={s.id}
-                label={s.name}
-                description={`${where}${count ? ` · ${count} certificate${count === 1 ? '' : 's'}` : ''}`}
-                startContent={<Avatar name={s.name} size="md" tooltip={false} />}
-                endContent={<Icon icon="chevronRight" color="secondary" />}
-                onClick={() => setStudentId(s.id)}
-              />
-            );
-          })}
-        </List>
-      </VStack>
-
-      <VStack gap={3}>
-        <Heading level={2}>Issued</Heading>
-        {certs.length ? (
-          <List edge="flush">
-            {certs.map(c => (
-              <Item
-                key={c.id}
-                label={`${data.students.find(s => s.id === c.studentId)?.name ?? 'Former student'} · ${c.title}`}
-                description={`${formatDate(c.issuedAt)} · ${c.issuedBy === 'auto' ? 'Issued on reaching the outcome' : 'Issued by you'}`}
-                onClick={() => setViewing(c)}
-              />
-            ))}
-          </List>
-        ) : (
-          <Text color="secondary">None yet.</Text>
-        )}
-      </VStack>
-
-      <Dialog isOpen={student != null} onOpenChange={o => !o && setStudentId(null)} width={560} padding={5}>
-        {student && <StudentRecord student={student} onClose={() => setStudentId(null)} onView={setViewing} />}
-      </Dialog>
-      <Dialog isOpen={viewing != null && viewingStudent != null} onOpenChange={o => !o && setViewing(null)} width={560} padding={5}>
-        {viewing && viewingStudent && (
-          <VStack gap={4}>
-            <HStack hAlign="end">
-              <IconButton variant="ghost" label="Close" icon={<Icon icon="close" />} onClick={() => setViewing(null)} />
-            </HStack>
-            <PrintableCertificate cert={viewing} student={viewingStudent} />
-          </VStack>
-        )}
-      </Dialog>
-    </VStack>
-  );
-}
-
-function StudentRecord({student, onClose, onView}: {student: Student; onClose: () => void; onView: (cert: Certificate) => void}) {
+export function StudentRecordPanel({studentId}: {studentId: string}) {
   const {data, update} = useStore();
   const [isIssuing, setIsIssuing] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Certificate | null>(null);
+  const student = data.students.find(s => s.id === studentId);
+  if (!student) return null;
   const certs = certificatesOf(data, student.id);
 
   return (
     <VStack gap={6}>
-      <HStack hAlign="between" vAlign="center">
-        <Heading level={2}>{student.name}</Heading>
-        <IconButton variant="ghost" label="Close" icon={<Icon icon="close" />} onClick={onClose} />
-      </HStack>
-
       <VStack gap={3}>
         <HStack hAlign="between" vAlign="center">
           <Heading level={3}>Certificates</Heading>
@@ -113,7 +38,7 @@ function StudentRecord({student, onClose, onView}: {student: Student; onClose: (
         {certs.length ? (
           <CertificateList
             certs={certs}
-            onOpen={onView}
+            onOpen={setViewing}
             endContent={c =>
               revokingId === c.id ? (
                 <HStack gap={1}>
@@ -134,7 +59,7 @@ function StudentRecord({student, onClose, onView}: {student: Student; onClose: (
             }
           />
         ) : (
-          !isIssuing && <Text color="secondary">None yet.</Text>
+          !isIssuing && <Text color="secondary">None yet. {hasReachedOutcome(data, student) ? '' : 'One is issued when they reach the outcome.'}</Text>
         )}
       </VStack>
 
@@ -142,6 +67,17 @@ function StudentRecord({student, onClose, onView}: {student: Student; onClose: (
         <Heading level={3}>Progress</Heading>
         <Transcript student={student} />
       </VStack>
+
+      <Dialog isOpen={viewing != null} onOpenChange={o => !o && setViewing(null)} width={560} padding={5}>
+        {viewing && (
+          <VStack gap={4}>
+            <HStack hAlign="end">
+              <IconButton variant="ghost" label="Close" icon={<Icon icon="close" />} onClick={() => setViewing(null)} />
+            </HStack>
+            <PrintableCertificate cert={viewing} student={student} />
+          </VStack>
+        )}
+      </Dialog>
     </VStack>
   );
 }

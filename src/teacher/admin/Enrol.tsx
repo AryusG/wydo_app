@@ -23,6 +23,7 @@ import {
 } from '../../data/sales';
 import {timeAgo} from '../../shared/format';
 import {CopyButton} from './Invite';
+import {StudentProfile} from '../StudentProfile';
 
 type Form = {
   name: string;
@@ -339,9 +340,10 @@ export function Enrol() {
   );
 }
 
-/** Recent enrolments, so the rep can see who still hasn't paid. */
+/** Recent enrolments, so the rep can see who still hasn't paid. Click one for their profile. */
 function Enrolments() {
   const {data, update} = useStore();
+  const [openId, setOpenId] = useState<string | null>(null);
   const sales = salesOf(data);
   if (sales.enrolments.length === 0) return null;
   return (
@@ -358,6 +360,7 @@ function Enrolments() {
               label={student?.name ?? 'Removed student'}
               description={`${plan?.name ?? 'Plan'} · ${isPaid ? `paid ${timeAgo(e.paidAt ?? e.createdAt)}` : `${e.method === 'invite' ? 'invite' : 'checkout link'} sent to ${e.sentTo} ${timeAgo(e.createdAt)}`}`}
               startContent={<StatusDot variant={isPaid ? 'success' : 'warning'} label={isPaid ? 'Paid' : 'Waiting to pay'} />}
+              onClick={student ? () => setOpenId(student.id) : undefined}
               endContent={
                 isPaid ? undefined : (
                   <Button
@@ -376,12 +379,13 @@ function Enrolments() {
           );
         })}
       </List>
+      <StudentProfile key={openId ?? 'none'} studentId={openId} initialTab="billing" onClose={() => setOpenId(null)} />
     </VStack>
   );
 }
 
 /** A stand-in for Stripe's card form. Nothing is charged. */
-function PayOnCall({isOpen, amount, onClose, onPaid}: {isOpen: boolean; amount: number; onClose: () => void; onPaid: () => void}) {
+export function PayOnCall({isOpen, amount, onClose, onPaid}: {isOpen: boolean; amount: number; onClose: () => void; onPaid: () => void}) {
   const [card, setCard] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvc, setCvc] = useState('');
