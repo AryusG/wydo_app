@@ -294,3 +294,6 @@
 
 /* The daily activity grid keeps its own size and shrinks only when the screen is narrower. */
 .activity-grid { max-width: 100%; height: auto; }
+
+/* Shift check: the student's camera and their recording. */
+.shift-video { width: 100%; max-height: 320px; border-radius: var(--radius-lg); background: var(--color-background-surface); object-fit: cover; }

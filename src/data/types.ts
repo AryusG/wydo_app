@@ -32,7 +32,31 @@ export type QuizBlock = {id: string; type: 'quiz'; question: string; options: st
  */
 export type EmbedBlock = {id: string; type: 'embed'; title: string; html: string; height: number; isCheck: boolean};
 
-export type Block = QuizBlock | EmbedBlock;
+/**
+ * A shift check: shift from one position to another and play the target note
+ * (checked by pitch), then say the position's name (checked by speech). The
+ * camera can record the try for the teacher.
+ */
+export type ShiftBlock = {
+  id: string;
+  type: 'shift';
+  title: string;
+  /** Where they start, such as "first position". */
+  from: string;
+  /** Where they shift to, such as "fourth position". */
+  to: string;
+  /** The note that proves they landed, such as D4 (middle C is C4). */
+  note: string;
+  /** What they must say, such as "fourth position". */
+  say: string;
+  /** How far off the note may be, in cents (100 = a semitone). */
+  tolerance: number;
+  isCheck: boolean;
+  /** Record the camera during the try, for the teacher to review. */
+  isRecording: boolean;
+};
+
+export type Block = QuizBlock | EmbedBlock | ShiftBlock;
 
 /** A folder groups lessons inside a course, such as one week. */
 export type Folder = {

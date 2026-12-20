@@ -15,7 +15,8 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {SelectableCard} from '@astryxdesign/core/SelectableCard';
 import {SelectableCardGroup} from '@astryxdesign/core/SelectableCardGroup';
 import {newId} from '../data/store';
-import type {Block, EmbedBlock, QuizBlock} from '../data/types';
+import type {Block, EmbedBlock, QuizBlock, ShiftBlock} from '../data/types';
+import {ShiftCheck, midiOf} from './ShiftCheck';
 import {PlusIcon} from './icons';
 
 /** Blocks that must be passed before the lesson can be finished. */
@@ -34,7 +35,15 @@ export function BlocksView({blocks = [], onPassed}: {blocks?: Block[]; onPassed?
   if (blocks.length === 0) return null;
   return (
     <VStack gap={5}>
-      {blocks.map(b => (b.type === 'quiz' ? <Quiz key={b.id} block={b} onPass={() => pass(b.id)} /> : <Embed key={b.id} block={b} onDone={() => pass(b.id)} />))}
+      {blocks.map(b =>
+        b.type === 'quiz' ? (
+          <Quiz key={b.id} block={b} onPass={() => pass(b.id)} />
+        ) : b.type === 'shift' ? (
+          <ShiftCheck key={b.id} block={b} onPass={() => pass(b.id)} />
+        ) : (
+          <Embed key={b.id} block={b} onDone={() => pass(b.id)} />
+        ),
+      )}
     </VStack>
   );
 }
@@ -134,7 +143,9 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
       ...blocks,
       type === 'quiz'
         ? {id: newId('b'), type, question: '', options: ['', ''], answer: 0, explain: ''}
-        : {id: newId('b'), type, title: 'Try it', html: STARTER, height: 240, isCheck: false},
+        : type === 'shift'
+          ? {id: newId('b'), type, title: 'Shift and name it', from: 'first position', to: 'fourth position', note: 'D4', say: 'fourth position', tolerance: 30, isCheck: true, isRecording: true}
+          : {id: newId('b'), type, title: 'Try it', html: STARTER, height: 240, isCheck: false},
     ]);
 
   return (
@@ -143,7 +154,7 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
         <Card key={b.id} variant="muted" padding={4}>
           <VStack gap={3}>
             <HStack hAlign="between" vAlign="center">
-              <Text type="supporting" weight="semibold" color="accent">{b.type === 'quiz' ? 'Quiz' : 'Interactive code'}</Text>
+              <Text type="supporting" weight="semibold" color="accent">{b.type === 'quiz' ? 'Quiz' : b.type === 'shift' ? 'Shift check' : 'Interactive code'}</Text>
               <MoreMenu
                 label="Block options"
                 size="sm"
@@ -156,13 +167,20 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
                 ]}
               />
             </HStack>
-            {b.type === 'quiz' ? <QuizEditor block={b} onChange={patch => set(b.id, patch)} /> : <EmbedEditor block={b} onChange={patch => set(b.id, patch)} />}
+            {b.type === 'quiz' ? (
+              <QuizEditor block={b} onChange={patch => set(b.id, patch)} />
+            ) : b.type === 'shift' ? (
+              <ShiftEditor block={b} onChange={patch => set(b.id, patch)} />
+            ) : (
+              <EmbedEditor block={b} onChange={patch => set(b.id, patch)} />
+            )}
           </VStack>
         </Card>
       ))}
-      <HStack gap={2}>
+      <HStack gap={2} wrap="wrap">
         <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Quiz" onClick={() => add('quiz')} />
         <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Interactive code" onClick={() => add('embed')} />
+        <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Shift check" onClick={() => add('shift')} />
       </HStack>
     </VStack>
   );
@@ -231,6 +249,48 @@ function EmbedEditor({block, onChange}: {block: EmbedBlock; onChange: (patch: Pa
       </HStack>
       <Text type="supporting" color="secondary">Preview</Text>
       <Embed block={block} onDone={() => undefined} />
+    </VStack>
+  );
+}
+
+function ShiftEditor({block, onChange}: {block: ShiftBlock; onChange: (patch: Partial<ShiftBlock>) => void}) {
+  const isNote = midiOf(block.note) != null;
+  return (
+    <VStack gap={3}>
+      <TextInput label="Title" value={block.title} onChange={title => onChange({title})} />
+      <HStack gap={3} wrap="wrap">
+        <StackItem size="fill">
+          <TextInput label="Start in" value={block.from} onChange={from => onChange({from})} placeholder="first position" />
+        </StackItem>
+        <StackItem size="fill">
+          <TextInput label="Shift to" value={block.to} onChange={to => onChange({to})} placeholder="fourth position" />
+        </StackItem>
+      </HStack>
+      <HStack gap={3} wrap="wrap" vAlign="start">
+        <StackItem size="fill">
+          <TextInput
+            label="Note to land on"
+            description={isNote ? 'Middle C is C4. Use # or b for sharps and flats.' : 'Write it like D4 or F#3.'}
+            value={block.note}
+            onChange={note => onChange({note})}
+          />
+        </StackItem>
+        <Selector
+          label="How close"
+          value={String(block.tolerance)}
+          onChange={v => v && onChange({tolerance: Number(v)})}
+          options={[
+            {value: '15', label: 'Strict (15 cents)'},
+            {value: '30', label: 'Normal (30 cents)'},
+            {value: '50', label: 'Loose (50 cents)'},
+          ]}
+        />
+      </HStack>
+      <TextInput label="They say" description="Any order and number style counts: “position four” matches “fourth position”." value={block.say} onChange={say => onChange({say})} />
+      <HStack gap={4} wrap="wrap">
+        <Switch label="Record the camera for me to review" value={block.isRecording} onChange={isRecording => onChange({isRecording})} />
+        <Switch label="Must pass to complete the lesson" value={block.isCheck} onChange={isCheck => onChange({isCheck})} />
+      </HStack>
     </VStack>
   );
 }

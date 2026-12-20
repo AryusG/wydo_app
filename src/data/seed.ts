@@ -132,6 +132,7 @@ export const seedData: AppData = {
               ...lesson('c1l1', 1),
               blocks: [
                 {id: 'b1', type: 'quiz', question: 'Placeholder question: which answer is right?', options: ['This one', 'Not this one', 'Nor this'], answer: 0, explain: 'Swap in your own question in the teacher view.'},
+                {id: 'b4', type: 'shift', title: 'Shift and name it (example)', from: 'first position', to: 'fourth position', note: 'D4', say: 'fourth position', tolerance: 30, isCheck: false, isRecording: true},
               ],
               children: [
                 {...subTopic('c1l1a', '1.1'), children: [subTopic('c1l1a1', '1.1.1')]},
