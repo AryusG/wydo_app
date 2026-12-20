@@ -102,6 +102,17 @@ export function visibleSpaces(spaces: Space[], cohortId: string | null | 'all'):
   return cohortId === 'all' ? spaces : spaces.filter(space => space.cohortId == null || space.cohortId === cohortId);
 }
 
+/**
+ * Where someone may start a post. The admin: anywhere. A student: General-style
+ * spaces open to everyone and their own cohort's space, never another cohort's
+ * or an admin-only space like Announcements.
+ */
+export function canPostIn(space: Space, viewerId: string, cohortId: string | null | 'all'): boolean {
+  if (viewerId === 'teacher') return true;
+  if (space.isAdminOnly) return false;
+  return space.cohortId == null || space.cohortId === cohortId;
+}
+
 export function postsIn(posts: Post[], spaceId: string): Post[] {
   return posts.filter(post => post.spaceId === spaceId).sort((a, b) => b.createdAt - a.createdAt);
 }

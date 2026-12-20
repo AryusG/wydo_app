@@ -72,7 +72,7 @@ export function CourseLessons({course, student, onOpenLesson}: {course: Course; 
         {course.folders.map(folder => (
         <VStack key={folder.id} gap={2}>
           <Text weight="semibold" color="secondary">{folder.title}</Text>
-          <Stack paddingInlineStart={3}>
+          <Stack paddingInlineStart={5}>
           <List edge="flush">
             {folder.lessons.map(lesson => {
               const index = all.indexOf(lesson);

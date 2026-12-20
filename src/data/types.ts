@@ -138,6 +138,8 @@ export type Space = {
   description: string;
   /** null: everyone. A cohort id: only that cohort (and the teacher). */
   cohortId: string | null;
+  /** Only the admin can post here (e.g. Announcements). Students read and reply. */
+  isAdminOnly?: boolean;
 };
 
 export type Post = {

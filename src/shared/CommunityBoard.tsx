@@ -16,7 +16,7 @@ import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import {findStudent, lookOf, visibleSpaces} from '../data/access';
+import {canPostIn, findStudent, lookOf, visibleSpaces} from '../data/access';
 import {Nova} from '../guide/Nova';
 import {newId, useStore} from '../data/store';
 import type {Post, Space} from '../data/types';
@@ -79,13 +79,13 @@ export function CommunityBoard({viewerId, cohort}: Props) {
 
   return (
     <VStack gap={5}>
-      <SpaceFeed key={space?.id ?? ALL} space={space} spaces={spaces} viewerId={viewerId} pills={pills} sort={sort} onPickSpace={setSpaceId} />
+      <SpaceFeed key={space?.id ?? ALL} space={space} spaces={spaces} postable={spaces.filter(s => canPostIn(s, viewerId, cohort))} viewerId={viewerId} pills={pills} sort={sort} onPickSpace={setSpaceId} />
       <AddSpace isOpen={isAdding} onClose={() => setIsAdding(false)} onAdded={setSpaceId} />
     </VStack>
   );
 }
 
-function SpaceFeed({space, spaces, viewerId, pills, sort, onPickSpace}: {space: Space | null; spaces: Space[]; viewerId: string; pills: ReactNode; sort: Sort; onPickSpace: (id: string) => void}) {
+function SpaceFeed({space, spaces, postable, viewerId, pills, sort, onPickSpace}: {space: Space | null; spaces: Space[]; postable: Space[]; viewerId: string; pills: ReactNode; sort: Sort; onPickSpace: (id: string) => void}) {
   const {data, update} = useStore();
   const isTeacher = viewerId === 'teacher';
   const [openPostId, setOpenPostId] = useState<string | null>(null);
@@ -95,26 +95,29 @@ function SpaceFeed({space, spaces, viewerId, pills, sort, onPickSpace}: {space: 
   const openPost = posts.find(p => p.id === openPostId);
   const cohortName = space?.cohortId ? data.cohorts.find(c => c.id === space.cohortId)?.name : null;
   const spaceOf = (id: string) => spaces.find(s => s.id === id);
+  const writeIn = space ? postable.filter(s => s.id === space.id) : postable;
+  const canWrite = writeIn.length > 0;
 
   if (openPost) return <PostThread post={openPost} spaceName={spaceOf(openPost.spaceId)?.name ?? ''} viewerId={viewerId} onBack={() => setOpenPostId(null)} />;
 
   return (
     <VStack gap={6}>
-      {isComposing ? (
+      {/* Students can start posts only in spaces open to everyone and in their own cohort. */}
+      {canWrite && isComposing ? (
         <Composer
           viewerId={viewerId}
-          spaces={space ? [space] : spaces}
+          spaces={writeIn}
           onClose={() => setIsComposing(false)}
-          onPost={(body, spaceId) => update(draft => void draft.posts.push({id: newId('p'), authorId: viewerId, spaceId, body, createdAt: Date.now(), replies: []}))}
+          onPost={(body, spaceId) => writeIn.some(x => x.id === spaceId) && update(draft => void draft.posts.push({id: newId('p'), authorId: viewerId, spaceId, body, createdAt: Date.now(), replies: []}))}
         />
-      ) : (
+      ) : canWrite ? (
         <ClickableCard label="Write something" padding={4} className="post-card" onClick={() => setIsComposing(true)}>
           <HStack gap={3} vAlign="center">
             <Face authorId={viewerId} size={40} />
             <Text type="large" color="secondary">Write something</Text>
           </HStack>
         </ClickableCard>
-      )}
+      ) : null}
       {pills}
       {space && (
         <VStack gap={1}>

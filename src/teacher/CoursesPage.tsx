@@ -214,12 +214,15 @@ function CourseView({course, onBack}: {course: Course; onBack: () => void}) {
               />
             </HStack>
           )}
-          <List edge="outset" density="compact">
-            {lessonItems(folder.lessons, 0)}
-          </List>
-          <HStack>
-            <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="New lesson" onClick={() => addLesson(folder.id)} />
-          </HStack>
+          {/* Lessons sit indented under their folder. */}
+          <VStack gap={1} paddingInlineStart={5}>
+            <List edge="flush" density="compact">
+              {lessonItems(folder.lessons, 0)}
+            </List>
+            <HStack>
+              <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="New lesson" onClick={() => addLesson(folder.id)} />
+            </HStack>
+          </VStack>
         </VStack>
       ))}
     </VStack>

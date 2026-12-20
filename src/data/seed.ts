@@ -226,7 +226,7 @@ export const seedData: AppData = {
     stageIndex: 0, isOnboarded: false, completedLessonIds: [], justUnlockedStageIndex: null,
   },
   spaces: [
-    {id: 'sp1', name: 'Announcements', description: 'News from your teacher.', cohortId: null},
+    {id: 'sp1', name: 'Announcements', description: 'News from your teacher.', cohortId: null, isAdminOnly: true},
     {id: 'sp2', name: 'General', description: 'Say hello and share your wins.', cohortId: null},
     {id: 'sp3', name: 'Cohort A', description: 'Just for Cohort A.', cohortId: 'k1'},
     {id: 'sp4', name: 'Cohort B', description: 'Just for Cohort B.', cohortId: 'k2'},
