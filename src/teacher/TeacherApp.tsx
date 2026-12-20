@@ -1,6 +1,8 @@
 import {useState, type ReactNode} from 'react';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
+import {VStack} from '@astryxdesign/core/Stack';
 import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {CommunityBoard} from '../shared/CommunityBoard';
 import {StagesPage} from './StagesPage';
@@ -13,14 +15,17 @@ import {MapPage} from './MapPage';
 
 type PageId = 'dashboard' | 'students' | 'map' | 'stages' | 'calendar' | 'community' | 'admin';
 
-const pages: {id: PageId; label: string}[] = [
-  {id: 'dashboard', label: 'Dashboard'},
-  {id: 'students', label: 'Students'},
-  {id: 'map', label: 'Learning Map'},
-  {id: 'calendar', label: 'Calendar'},
-  {id: 'community', label: 'Community'},
-  {id: 'admin', label: 'Sales'},
+/**
+ * Four tabs, Learning Map second. Related pages share a tab and switch with a
+ * small control at the top: Students holds Sales, Community holds Calendar.
+ */
+const groups: {label: string; pages: {id: PageId; label: string}[]}[] = [
+  {label: 'Dashboard', pages: [{id: 'dashboard', label: 'Dashboard'}]},
+  {label: 'Learning Map', pages: [{id: 'map', label: 'Learning Map'}]},
+  {label: 'Students', pages: [{id: 'students', label: 'Students'}, {id: 'admin', label: 'Sales'}]},
+  {label: 'Community', pages: [{id: 'community', label: 'Feed'}, {id: 'calendar', label: 'Calendar'}]},
 ];
+const groupOf = (page: PageId) => groups.find(g => g.pages.some(p => p.id === page)) ?? groups[0];
 
 export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPreview: (studentId: string) => void}) {
   const [page, setPage] = useState<PageId>('dashboard');
@@ -31,8 +36,8 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
       topNav={
         <TopNav
           heading={<TopNavHeading logo={<Logo />} logoLabel="Cello Accelerator" />}
-          centerContent={pages.map(p => (
-            <TopNavItem key={p.id} label={p.label} isSelected={page === p.id} onClick={() => setPage(p.id)} />
+          centerContent={groups.map(g => (
+            <TopNavItem key={g.label} label={g.label} isSelected={groupOf(page) === g} onClick={() => setPage(g.pages[0].id)} />
           ))}
           endContent={modeSwitch}
         />
@@ -45,12 +50,21 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
           contentWidth={page === 'dashboard' || page === 'community' || page === 'admin' ? 1040 : 720}
           content={
             <LayoutContent padding={5}>
+              <VStack gap={5}>
+              {groupOf(page).pages.length > 1 && (
+                <SegmentedControl label={groupOf(page).label} size="sm" value={page} onChange={v => setPage(v as PageId)}>
+                  {groupOf(page).pages.map(p => (
+                    <SegmentedControlItem key={p.id} value={p.id} label={p.label} />
+                  ))}
+                </SegmentedControl>
+              )}
               {page === 'dashboard' && <Dashboard />}
               {page === 'students' && <StudentsPage onPreview={onPreview} />}
               {page === 'stages' && <StagesPage />}
               {page === 'calendar' && <CalendarPage />}
               {page === 'admin' && <AdminPage />}
               {page === 'community' && <CommunityBoard viewerId="teacher" cohort="all" />}
+              </VStack>
             </LayoutContent>
           }
         />
