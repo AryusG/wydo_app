@@ -2,8 +2,8 @@ import {useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
-import {Icon} from '@astryxdesign/core/Icon';
 import {IconButton} from '@astryxdesign/core/IconButton';
+import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
@@ -65,8 +65,8 @@ export function MapPage() {
         content={
           <LayoutContent padding={5}>
             <VStack gap={4}>
-              <HStack>
-                <Button variant="ghost" label="Back to the map" icon={<Icon icon="chevronLeft" />} onClick={() => setIsLessons(false)} />
+              <HStack hAlign="end">
+                <ViewSwitch isLessons onChange={setIsLessons} />
               </HStack>
               <CoursesPage />
             </VStack>
@@ -121,11 +121,9 @@ export function MapPage() {
                 />
               ))}
             </HStack>
-            <Card padding={2} elevation="med" className="map-panel map-panel-tools">
-              <HStack gap={1} wrap="wrap">
-                <Button size="sm" label="Add node" icon={<PlusIcon />} onClick={() => add()} />
-                <Button size="sm" variant="ghost" label="Courses and lessons" onClick={() => setIsLessons(true)} />
-              </HStack>
+            {/* Switch between the map and the courses built on it. */}
+            <Card padding={1} elevation="med" className="map-panel map-panel-tools">
+              <ViewSwitch isLessons={false} onChange={setIsLessons} />
             </Card>
             <Card padding={1} elevation="med" className="map-panel map-panel-zoom">
               <VStack gap={1}>
@@ -146,6 +144,15 @@ export function MapPage() {
 
       <NodeEditor id={editingId} onClose={() => setEditingId(null)} onAddUnder={id => add(id)} />
     </Stack>
+  );
+}
+
+function ViewSwitch({isLessons, onChange}: {isLessons: boolean; onChange: (isLessons: boolean) => void}) {
+  return (
+    <SegmentedControl label="View" size="sm" value={isLessons ? 'courses' : 'map'} onChange={v => onChange(v === 'courses')}>
+      <SegmentedControlItem value="map" label="Map" />
+      <SegmentedControlItem value="courses" label="Courses" />
+    </SegmentedControl>
   );
 }
 

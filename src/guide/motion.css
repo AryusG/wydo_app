@@ -230,8 +230,8 @@
 .map-panel-zoom { bottom: var(--spacing-4); right: var(--spacing-4); }
 .map-panel-legend { bottom: var(--spacing-4); left: var(--spacing-4); max-width: 60%; }
 @media (max-width: 900px) {
-  .map-panel-courses { right: var(--spacing-3); left: var(--spacing-3); top: var(--spacing-3); max-width: none; }
-  .map-panel-tools { top: auto; right: calc(var(--spacing-3) + var(--spacing-8) * 2); left: var(--spacing-3); bottom: var(--spacing-3); }
+  .map-panel-courses { right: var(--spacing-3); left: var(--spacing-3); top: calc(var(--spacing-3) * 2 + var(--spacing-8) + var(--spacing-2)); max-width: none; }
+  .map-panel-tools { top: var(--spacing-3); right: var(--spacing-3); left: auto; bottom: auto; }
   .map-panel-zoom { bottom: var(--spacing-3); right: var(--spacing-3); }
   .map-panel-legend { display: none; }
 }
