@@ -161,7 +161,7 @@ export function StudentBilling({studentId}: {studentId: string}) {
                 setNote(`Sent again to ${payer}.`);
               }}
             />
-            <CopyButton text={`${CHECKOUT_URL}?plan=${plan.id}&student=${student.id}`} label="Copy checkout link" variant="secondary" />
+            <CopyButton text={`${CHECKOUT_URL}?plan=${plan.id}&student=${student.id}`} label="Copy checkout link" />
             <Button size="sm" label="Take payment on a call" onClick={() => setIsPayOpen(true)} />
             <Button
               size="sm"

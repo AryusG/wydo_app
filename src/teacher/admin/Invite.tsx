@@ -8,11 +8,11 @@ import {Text} from '@astryxdesign/core/Text';
 export const JOIN_URL = 'https://wydo.app/join';
 
 /** Copies text and briefly says so on the button. */
-export function CopyButton({text, label = 'Copy', variant = 'primary'}: {text: string; label?: string; variant?: 'primary' | 'secondary'}) {
+export function CopyButton({text, label = 'Copy'}: {text: string; label?: string}) {
   const [isCopied, setIsCopied] = useState(false);
   return (
     <Button
-      variant={variant}
+      variant="primary"
       label={isCopied ? 'Copied' : label}
       onClick={() => {
         void navigator.clipboard?.writeText(text).catch(() => undefined);

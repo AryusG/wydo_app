@@ -56,8 +56,6 @@ export const wydoTheme = defineTheme({
     '--color-border-success': ['#1ABA8C', '#1ABA8C'],
   },
   components: {
-    // Highlights are ink, not accent: the accent is kept for the few things that matter most.
-    'tab-indicator': {base: {backgroundColor: 'var(--color-text-primary)'}},
     banner: {
       'status:success': {boxShadow: 'inset 0 0 0 1px var(--color-border-success)'},
       'status:error': {boxShadow: 'inset 0 0 0 1px var(--color-border-error)'},

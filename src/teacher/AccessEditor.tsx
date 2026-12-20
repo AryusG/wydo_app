@@ -51,7 +51,7 @@ function StageNow({student}: {student: Student}) {
         {student.isOnboarded ? `${stageName(data, student.stageIndex)} of ${data.stages.length}` : 'Not onboarded yet'}
       </Heading>
       {stage?.goal && <Text color="secondary">{stage.goal}</Text>}
-      <ProgressBar variant="neutral" label="Lessons done in this stage" value={done} max={Math.max(total, 1)} hasValueLabel formatValueLabel={() => `${done} of ${total} lessons`} />
+      <ProgressBar label="Lessons done in this stage" value={done} max={Math.max(total, 1)} hasValueLabel formatValueLabel={() => `${done} of ${total} lessons`} />
     </VStack>
   );
 }
