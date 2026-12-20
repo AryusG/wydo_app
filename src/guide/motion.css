@@ -272,3 +272,25 @@
 /* Every popup scrolls when its content is taller than the screen. */
 .astryx-dialog > div { overflow-y: auto !important; overscroll-behavior: contain; }
 .step-todo { color: var(--color-text-secondary); }
+
+/* Dashboard: Skool-style activity squares and cohort grid. */
+.activity-cell { fill: var(--color-background-muted); }
+.activity-1 { fill: color-mix(in srgb, var(--color-data-categorical-green) 30%, var(--color-background-muted)); }
+.activity-2 { fill: color-mix(in srgb, var(--color-data-categorical-green) 55%, var(--color-background-muted)); }
+.activity-3 { fill: color-mix(in srgb, var(--color-data-categorical-green) 80%, var(--color-background-muted)); }
+.activity-4 { fill: var(--color-data-categorical-green); }
+.cohort-head { font-size: 10px; fill: var(--color-text-secondary); letter-spacing: 0.02em; }
+.cohort-label { font-size: 11px; fill: var(--color-text-secondary); }
+.cohort-strong { font-weight: 600; fill: var(--color-text-primary); }
+.cohort-value { font-size: 11px; fill: var(--color-text-primary); font-weight: 600; }
+.cohort-row { fill: transparent; stroke: var(--color-border); stroke-width: 0.5; }
+.cohort-row-avg { fill: var(--color-background-muted); }
+.cohort-cell { stroke: none; }
+.cohort-4 { fill: color-mix(in srgb, var(--color-data-categorical-green) 70%, transparent); }
+.cohort-3 { fill: color-mix(in srgb, var(--color-data-categorical-green) 40%, transparent); }
+.cohort-2 { fill: color-mix(in srgb, var(--color-data-categorical-yellow, var(--color-data-categorical-orange)) 45%, transparent); }
+.cohort-1 { fill: color-mix(in srgb, var(--color-data-categorical-orange) 45%, transparent); }
+.cohort-0 { fill: color-mix(in srgb, var(--color-data-categorical-orange) 70%, transparent); }
+
+/* The daily activity grid keeps its own size and shrinks only when the screen is narrower. */
+.activity-grid { max-width: 100%; height: auto; }

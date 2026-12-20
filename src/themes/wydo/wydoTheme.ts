@@ -5,10 +5,9 @@ import {neutralTheme} from '@astryxdesign/theme-neutral';
  * WYDO theme: Astryx Neutral with the WYDO palette laid on top, kept minimal.
  * Source: Notion "Brand Design Language and Colour Palette".
  *
- * Minimal by design (Verdy, 2026-12-20): everyday highlights (selected tabs,
- * primary buttons, checkboxes, progress) are Ink black. WYDO Purple is kept
- * for the few important moments only, through --color-brand, so it covers
- * well under a tenth of any screen. Two signal colours (Rose Red, Success
+ * Minimal by design. Everyday highlights (selected tabs, primary buttons,
+ * checkboxes, progress) use the accent, WYDO Purple. --color-brand is the
+ * same purple, for the map's important moments. Two signal colours (Rose Red, Success
  * Green). Everything else comes from Neutral.
  * Each value is a [light, dark] pair.
  */
@@ -28,12 +27,13 @@ export const wydoTheme = defineTheme({
     heading: {family: 'Inter Variable', fallbacks: '-apple-system, system-ui, sans-serif'},
   },
   tokens: {
-    // Everyday highlight: Ink black (Moon White on dark).
-    '--color-accent': ['#0E0A24', '#F4F3FA'],
-    '--color-accent-muted': ['#0E0A240F', '#F4F3FA1F'],
-    '--color-text-accent': ['#0E0A24', '#F4F3FA'],
-    '--color-icon-accent': ['#0E0A24', '#F4F3FA'],
-    '--color-on-accent': ['#FFFFFF', '#070418'],
+    // Accent: WYDO Purple in light mode, Light Purple on dark (Verdy put the
+    // purple highlights back on 2026-12-20, after trying black).
+    '--color-accent': ['#351ECA', '#7560F0'],
+    '--color-accent-muted': ['#351ECA14', '#7560F026'],
+    '--color-text-accent': ['#351ECA', '#B7AAF8'],
+    '--color-icon-accent': ['#351ECA', '#B7AAF8'],
+    '--color-on-accent': ['#FFFFFF', '#FFFFFF'],
 
     ...brand,
 
@@ -44,7 +44,7 @@ export const wydoTheme = defineTheme({
 
     // Backgrounds: Off White page, white surfaces; flat Night Indigo on dark.
     '--color-background-body': ['#FAFAFA', '#070418'],
-    '--color-background-muted': ['#F4F4F6', '#0E0A24'],
+    '--color-background-muted': ['#F2F0FD', '#0E0A24'],
     '--color-background-surface': ['#FFFFFF', '#0E0A24'],
     '--color-background-card': ['#FFFFFF', '#0E0A24'],
     '--color-background-popover': ['#FFFFFF', '#0E0A24'],
