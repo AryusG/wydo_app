@@ -44,6 +44,10 @@ export type Enrolment = {
   sentTo: string;
   createdAt: number;
   paidAt?: number;
+  /** Last time the invite or checkout link was sent again from the student's profile. */
+  resentAt?: number;
+  /** Set when the admin stopped the subscription. Access stays until the paid time runs out. */
+  cancelledAt?: number;
 };
 
 export type Purchase = {id: string; studentId: string; extraId: string; price: number; isFree: boolean; createdAt: number};
@@ -144,4 +148,19 @@ export function localTimeIn(zone: string): string {
   } catch {
     return '';
   }
+}
+
+/** The student's current enrolment: the latest one. */
+export function enrolmentOf(data: AppData, studentId: string): Enrolment | undefined {
+  return [...salesOf(data).enrolments].reverse().find(e => e.studentId === studentId);
+}
+
+/** When the next monthly payment is due, or null when nothing more is due. */
+export function nextPaymentAt(plan: Plan, enrolment: Enrolment, now = Date.now()): number | null {
+  if (enrolment.status !== 'paid' || enrolment.cancelledAt || plan.monthly == null) return null;
+  const start = new Date(enrolment.paidAt ?? enrolment.createdAt);
+  const next = new Date(start);
+  next.setMonth(start.getMonth() + (plan.upfront > 0 ? plan.upfrontMonths : 1));
+  while (next.getTime() < now) next.setMonth(next.getMonth() + 1);
+  return next.getTime();
 }
