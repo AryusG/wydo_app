@@ -6,7 +6,8 @@ import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
-import type {ShiftBlock} from '../data/types';
+import type {Look, ShiftBlock} from '../data/types';
+import {FrogMirror} from './FrogMirror';
 
 /*
  * A shift check: the student turns on the camera and mic, shifts from one
@@ -95,7 +96,7 @@ function speechRecognition(): (new () => Recognition) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => void}) {
+export function ShiftCheck({block, look, onPass}: {block: ShiftBlock; look?: Look; onPass: () => void}) {
   const target = midiOf(block.note);
   const [step, setStep] = useState<Step>('start');
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +106,8 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
   const [typed, setTyped] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [recording, setRecording] = useState<string | null>(null);
+  const [live, setLive] = useState<MediaStream | null>(null);
+  const needsCamera = block.isRecording || block.isMirror === true;
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -118,6 +121,7 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
     if (recorder.current?.state === 'recording') recorder.current.stop();
     stream.current?.getTracks().forEach(t => t.stop());
     stream.current = null;
+    setLive(null);
     void audio.current?.close();
     audio.current = null;
   };
@@ -126,9 +130,10 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
   const start = async () => {
     setError(null);
     try {
-      const s = await navigator.mediaDevices.getUserMedia({video: block.isRecording ? {facingMode: 'user'} : false, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+      const s = await navigator.mediaDevices.getUserMedia({video: needsCamera ? {facingMode: 'user'} : false, audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
       stream.current = s;
-      if (video.current && block.isRecording) {
+      setLive(s);
+      if (video.current && block.isRecording && !block.isMirror) {
         video.current.srcObject = s;
         void video.current.play();
       }
@@ -227,12 +232,13 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
           </Text>
         </VStack>
 
-        {block.isRecording && <video ref={video} muted playsInline className="shift-video" aria-label="Your camera" hidden={step === 'start' || step === 'done'} />}
+        {block.isRecording && !block.isMirror && <video ref={video} muted playsInline className="shift-video" aria-label="Your camera" hidden={step === 'start' || step === 'done'} />}
+        {block.isMirror && live && (step === 'play' || step === 'say') && <FrogMirror stream={live} look={look} />}
 
         {step === 'start' && (
           <VStack gap={2}>
             <HStack>
-              <Button variant="primary" label={block.isRecording ? 'Turn on camera and mic' : 'Turn on the mic'} onClick={() => void start()} />
+              <Button variant="primary" label={needsCamera ? 'Turn on camera and mic' : 'Turn on the mic'} onClick={() => void start()} />
             </HStack>
             {block.isRecording && <Text type="supporting" color="secondary">Your try is recorded so your teacher can watch it. Only your teacher sees it.</Text>}
             {error && <Text type="supporting">{error}</Text>}

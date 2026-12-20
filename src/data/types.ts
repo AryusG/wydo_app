@@ -54,6 +54,8 @@ export type ShiftBlock = {
   isCheck: boolean;
   /** Record the camera during the try, for the teacher to review. */
   isRecording: boolean;
+  /** Show the student's frog copying their movement instead of their camera picture. */
+  isMirror?: boolean;
 };
 
 export type Block = QuizBlock | EmbedBlock | ShiftBlock;

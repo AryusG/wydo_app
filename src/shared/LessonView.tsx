@@ -2,7 +2,7 @@ import {Heading} from '@astryxdesign/core/Heading';
 import {VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {folderOf} from '../data/access';
-import type {Course, Lesson} from '../data/types';
+import type {Course, Lesson, Look} from '../data/types';
 import {BlocksView} from './Blocks';
 import {RichTextView} from './RichText';
 import {VideoPlayer} from './VideoPlayer';
@@ -11,7 +11,7 @@ import {VideoPlayer} from './VideoPlayer';
  * A lesson exactly as the student sees it: title, the video if there is one,
  * then the written lesson. `parent` marks it as a sub-topic.
  */
-export function LessonView({course, lesson, parent, onEnded, onPassed}: {course: Course; lesson: Lesson; parent?: Lesson; onEnded?: () => void; onPassed?: (ids: string[]) => void}) {
+export function LessonView({course, lesson, parent, look, onEnded, onPassed}: {course: Course; lesson: Lesson; parent?: Lesson; look?: Look; onEnded?: () => void; onPassed?: (ids: string[]) => void}) {
   const folder = folderOf(course, lesson.id);
   return (
     <VStack gap={5}>
@@ -23,7 +23,7 @@ export function LessonView({course, lesson, parent, onEnded, onPassed}: {course:
       </VStack>
       {lesson.videoUrl && <VideoPlayer url={lesson.videoUrl} title={lesson.title} onEnded={onEnded} />}
       {lesson.body && <RichTextView html={lesson.body} />}
-      <BlocksView key={lesson.id} blocks={lesson.blocks} onPassed={onPassed} />
+      <BlocksView key={lesson.id} blocks={lesson.blocks} look={look} onPassed={onPassed} />
     </VStack>
   );
 }

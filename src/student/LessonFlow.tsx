@@ -252,7 +252,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
       <VStack gap={6} paddingBlockStart={2}>
         {!isSubTopic && <LessonPresence lessonId={lesson.id} student={student} />}
         {guideLine && <Guide mood={isSubTopic ? 'believe' : 'wave'} line={guideLine} />}
-        <LessonView course={course} lesson={lesson} parent={parent} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} />
+        <LessonView course={course} lesson={lesson} parent={parent} look={student.look} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} />
       </VStack>
       {deeperSheet}
     </FocusScreen>

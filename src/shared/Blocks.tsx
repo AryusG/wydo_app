@@ -15,7 +15,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {SelectableCard} from '@astryxdesign/core/SelectableCard';
 import {SelectableCardGroup} from '@astryxdesign/core/SelectableCardGroup';
 import {newId} from '../data/store';
-import type {Block, EmbedBlock, QuizBlock, ShiftBlock} from '../data/types';
+import type {Block, EmbedBlock, Look, QuizBlock, ShiftBlock} from '../data/types';
 import {ShiftCheck, midiOf} from './ShiftCheck';
 import {PlusIcon} from './icons';
 
@@ -23,7 +23,7 @@ import {PlusIcon} from './icons';
 export const checksIn = (blocks: Block[] = []) => blocks.filter(b => b.type === 'quiz' || b.isCheck).map(b => b.id);
 
 /** The student side: each block in order. Reports which checks have been passed. */
-export function BlocksView({blocks = [], onPassed}: {blocks?: Block[]; onPassed?: (ids: string[]) => void}) {
+export function BlocksView({blocks = [], look, onPassed}: {blocks?: Block[]; look?: Look; onPassed?: (ids: string[]) => void}) {
   const [, setPassed] = useState<string[]>([]);
   const pass = (id: string) =>
     setPassed(prev => {
@@ -39,7 +39,7 @@ export function BlocksView({blocks = [], onPassed}: {blocks?: Block[]; onPassed?
         b.type === 'quiz' ? (
           <Quiz key={b.id} block={b} onPass={() => pass(b.id)} />
         ) : b.type === 'shift' ? (
-          <ShiftCheck key={b.id} block={b} onPass={() => pass(b.id)} />
+          <ShiftCheck key={b.id} block={b} look={look} onPass={() => pass(b.id)} />
         ) : (
           <Embed key={b.id} block={b} onDone={() => pass(b.id)} />
         ),
@@ -144,7 +144,7 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
       type === 'quiz'
         ? {id: newId('b'), type, question: '', options: ['', ''], answer: 0, explain: ''}
         : type === 'shift'
-          ? {id: newId('b'), type, title: 'Shift and name it', from: 'first position', to: 'fourth position', note: 'D4', say: 'fourth position', tolerance: 30, isCheck: true, isRecording: true}
+          ? {id: newId('b'), type, title: 'Shift and name it', from: 'first position', to: 'fourth position', note: 'D4', say: 'fourth position', tolerance: 30, isCheck: true, isRecording: true, isMirror: true}
           : {id: newId('b'), type, title: 'Try it', html: STARTER, height: 240, isCheck: false},
     ]);
 
@@ -288,6 +288,7 @@ function ShiftEditor({block, onChange}: {block: ShiftBlock; onChange: (patch: Pa
       </HStack>
       <TextInput label="They say" description="Any order and number style counts: “position four” matches “fourth position”." value={block.say} onChange={say => onChange({say})} />
       <HStack gap={4} wrap="wrap">
+        <Switch label="Show their frog instead of their camera" value={block.isMirror === true} onChange={isMirror => onChange({isMirror})} />
         <Switch label="Record the camera for me to review" value={block.isRecording} onChange={isRecording => onChange({isRecording})} />
         <Switch label="Must pass to complete the lesson" value={block.isCheck} onChange={isCheck => onChange({isCheck})} />
       </HStack>

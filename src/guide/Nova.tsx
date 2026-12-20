@@ -73,11 +73,11 @@ function Hat({look}: {look: Look}) {
   }
 }
 
-const INK = '#111111';
+export const INK = '#111111';
 /** Frog greens: skin, its darker spots, and the pale belly. */
-const SKIN = '#A6DB86';
+export const SKIN = '#A6DB86';
 const SPOT = '#7DBF5E';
-const BELLY = '#E8F6DC';
+export const BELLY = '#E8F6DC';
 const W = 7; // ink line weight
 
 /**
