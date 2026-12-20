@@ -1,7 +1,14 @@
 import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react';
-import {easierOf, stepsOf} from '../data/skills';
+import {easierOf, stepsOf, tagsOf} from '../data/skills';
 import {useStore} from '../data/store';
-import type {AppData, MapNode} from '../data/types';
+import type {AppData, MapNode, TechniqueTag} from '../data/types';
+
+/** A tag's colour as a fill, from the theme's data colours. */
+export function tagFill(color: TechniqueTag['color']) {
+  if (color === 'gray') return 'var(--color-text-secondary)';
+  if (color === 'yellow') return 'var(--color-data-categorical-orange)';
+  return `var(--color-data-categorical-${color})`;
+}
 
 const W = 160;
 const H = 56;
@@ -247,13 +254,14 @@ export function MapCanvas({
             // An outcome (where some course ends) always wears a black border, even with no course on.
             const isGoal = data.courses.some(c => c.destinationId === p.node.id);
             const lit = highlight ? (highlight.has(p.node.id) ? 'is-lit' : 'is-dim') : '';
+            const tags = tagsOf(data, p.node);
             return (
               <g
                 key={p.node.id}
                 className={`map-node ${isRoot ? 'map-node-outcome' : isGoal ? 'map-node-goal' : ''} ${isRoot ? '' : lit}`}
                 role="button"
                 tabIndex={0}
-                aria-label={`Edit ${p.node.title}`}
+                aria-label={`Open ${p.node.title}`}
                 onClick={open(() => onOpen(p.node.id))}
                 onPointerEnter={() => setGhost(null)}
                 onKeyDown={keys(() => onOpen(p.node.id))}
@@ -265,9 +273,16 @@ export function MapCanvas({
                     FINAL DESTINATION
                   </text>
                 )}
-                <text x={p.x + W / 2} y={p.y + H / 2 + (isRoot ? 12 : 5)} textAnchor="middle">
+                <text x={p.x + W / 2} y={p.y + H / 2 + (isRoot ? 12 : tags.length ? 0 : 5)} textAnchor="middle">
                   {clip(p.node.title)}
                 </text>
+                {/* Its techniques, as small coloured dots under the title. */}
+                {!isRoot &&
+                  tags.map((t, i) => (
+                    <circle key={t.id} cx={p.x + W / 2 + (i - (tags.length - 1) / 2) * 11} cy={p.y + H - 12} r={3.5} fill={tagFill(t.color)}>
+                      <title>{t.label}</title>
+                    </circle>
+                  ))}
                 {!p.node.lessonId && p.node.id !== data.map.rootId && !isRoot && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
                 {order?.includes(p.node.id) && (
                   <g className="map-order">

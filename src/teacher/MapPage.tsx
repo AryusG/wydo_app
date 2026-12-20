@@ -7,6 +7,7 @@ import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/Segment
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
+import {Icon} from '@astryxdesign/core/Icon';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {ToggleButton} from '@astryxdesign/core/ToggleButton';
@@ -16,6 +17,9 @@ import {below, easierOf, nodeById} from '../data/skills';
 import {newId, useStore} from '../data/store';
 import type {AppData, Lesson, MapNode} from '../data/types';
 import {MapCanvas} from './MapGraph';
+import {NodePreview} from '../shared/NodePreview';
+import {Token} from '@astryxdesign/core/Token';
+import type {TechniqueTag} from '../data/types';
 import {FitIcon, MinusIcon, PlusIcon} from '../shared/icons';
 import {Card} from '@astryxdesign/core/Card';
 import {Layout, LayoutContent} from '@astryxdesign/core/Layout';
@@ -46,7 +50,9 @@ export function courseOfNode(data: AppData, n: MapNode): string | null {
 export function MapPage() {
   const {data, update} = useStore();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [isLessons, setIsLessons] = useState(false);
+  const [openLesson, setOpenLesson] = useState<{courseId: string; lessonId: string} | undefined>();
   const [shown, setShown] = useState<string[]>([]);
 
   const add = (under?: string, pos?: {x: number; y: number}) => {
@@ -66,9 +72,15 @@ export function MapPage() {
           <LayoutContent padding={5}>
             <VStack gap={4}>
               <HStack hAlign="end">
-                <ViewSwitch isLessons onChange={setIsLessons} />
+                <ViewSwitch
+                  isLessons
+                  onChange={v => {
+                    setIsLessons(v);
+                    setOpenLesson(undefined);
+                  }}
+                />
               </HStack>
-              <CoursesPage />
+              <CoursesPage open={openLesson} />
             </VStack>
           </LayoutContent>
         }
@@ -101,7 +113,7 @@ export function MapPage() {
   return (
     <Stack className="map-stage">
       <MapCanvas
-        onOpen={setEditingId}
+        onOpen={setPreviewId}
         order={order}
         onAddAt={pos => add(undefined, pos)}
         onAddUnder={id => add(id)}
@@ -142,6 +154,36 @@ export function MapPage() {
       />
 
 
+      <NodePreview
+        node={previewId ? nodeById(data, previewId) : undefined}
+        onClose={() => setPreviewId(null)}
+        actions={(() => {
+          const n = previewId ? nodeById(data, previewId) : undefined;
+          const found = n?.lessonId ? findLesson(data.courses, n.lessonId) : null;
+          return (
+            <>
+              <Button
+                label="Edit"
+                onClick={() => {
+                  setEditingId(previewId);
+                  setPreviewId(null);
+                }}
+              />
+              {found && (
+                <Button
+                  variant="primary"
+                  label="Open lesson"
+                  onClick={() => {
+                    setOpenLesson({courseId: found.course.id, lessonId: found.lesson.id});
+                    setIsLessons(true);
+                    setPreviewId(null);
+                  }}
+                />
+              )}
+            </>
+          );
+        })()}
+      />
       <NodeEditor id={editingId} onClose={() => setEditingId(null)} onAddUnder={id => add(id)} />
     </Stack>
   );
@@ -200,6 +242,7 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
               }
               rows={2}
             />
+            <TagPicker value={node.tags ?? []} onChange={tags => edit(n => void (n.tags = tags))} />
             <Selector
               label="Lesson that teaches it"
               value={node.lessonId ?? ''}
@@ -253,5 +296,50 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
         </VStack>
       )}
     </Dialog>
+  );
+}
+
+const TAG_COLORS: TechniqueTag['color'][] = ['blue', 'orange', 'green', 'purple', 'pink', 'teal', 'red', 'cyan', 'yellow', 'gray'];
+
+/** Pick the techniques a node trains. Tap a tag to put it on or take it off; add new ones underneath. */
+function TagPicker({value, onChange}: {value: string[]; onChange: (tags: string[]) => void}) {
+  const {data, update} = useStore();
+  const [name, setName] = useState('');
+  const addTag = () => {
+    const label = name.trim();
+    if (!label) return;
+    const id = newId('t');
+    update(d => {
+      d.techniqueTags.push({id, label, color: TAG_COLORS[d.techniqueTags.length % TAG_COLORS.length]});
+    });
+    onChange([...value, id]);
+    setName('');
+  };
+  return (
+    <VStack gap={2}>
+      <VStack gap={0}>
+        <Text weight="semibold">Techniques</Text>
+        <Text type="supporting" color="secondary">What this trains. Tap to put a tag on or take it off.</Text>
+      </VStack>
+      <HStack gap={1} wrap="wrap">
+        {data.techniqueTags.map(t => {
+          const isOn = value.includes(t.id);
+          return (
+            <Token
+              key={t.id}
+              label={t.label}
+              color={isOn ? t.color : 'default'}
+              icon={isOn ? <Icon icon="check" size="sm" color="inherit" /> : undefined}
+              description={isOn ? 'On this node. Tap to take it off.' : 'Not on this node. Tap to add it.'}
+              onClick={() => onChange(isOn ? value.filter(x => x !== t.id) : [...value, t.id])}
+            />
+          );
+        })}
+      </HStack>
+      <HStack gap={2} vAlign="end">
+        <TextInput label="New technique" isLabelHidden placeholder="New technique, such as Shifting" value={name} onChange={setName} onKeyDown={e => e.key === 'Enter' && addTag()} />
+        <Button size="md" label="Add" onClick={addTag} isDisabled={!name.trim()} />
+      </HStack>
+    </VStack>
   );
 }

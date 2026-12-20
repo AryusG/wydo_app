@@ -30,12 +30,13 @@ import {VideoPlayer} from '../shared/VideoPlayer';
 import '../shared/prose.css';
 
 /** Courses as cards, like a classroom shelf. Open one to see its folders and lessons. */
-export function CoursesPage() {
+/** `open` jumps straight to one lesson, as from the Learning Map's "Open lesson". */
+export function CoursesPage({open}: {open?: {courseId: string; lessonId: string}} = {}) {
   const {data, update} = useStore();
-  const [courseId, setCourseId] = useState<string | null>(null);
+  const [courseId, setCourseId] = useState<string | null>(open?.courseId ?? null);
   const course = data.courses.find(c => c.id === courseId);
 
-  if (course) return <CourseView course={course} onBack={() => setCourseId(null)} />;
+  if (course) return <CourseView course={course} initialLessonId={course.id === open?.courseId ? open.lessonId : undefined} onBack={() => setCourseId(null)} />;
 
   return (
     <VStack gap={5}>
@@ -94,11 +95,11 @@ export function CoursesPage() {
 }
 
 /** Sidebar of folders and lessons beside the open lesson, like a classroom. */
-function CourseView({course, onBack}: {course: Course; onBack: () => void}) {
+function CourseView({course, initialLessonId, onBack}: {course: Course; initialLessonId?: string; onBack: () => void}) {
   const {data, update} = useStore();
   const isWide = useMediaQuery('(min-width: 860px)');
   const first = lessonsOf(course)[0]?.id ?? null;
-  const [lessonId, setLessonId] = useState<string | null>(isWide ? first : null);
+  const [lessonId, setLessonId] = useState<string | null>(initialLessonId ?? (isWide ? first : null));
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);

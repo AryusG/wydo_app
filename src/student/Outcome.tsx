@@ -9,7 +9,8 @@ import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {Token} from '@astryxdesign/core/Token';
 import {firstName} from '../data/access';
-import {currentPlan, easierOf, isLearned, isStep, lastTry, learnable, learnedCount, nodeById, stepOf, stepsOf, suggestPlan, type Skill} from '../data/skills';
+import {currentPlan, easierOf, isLearned, isStep, lastTry, learnable, learnedCount, nodeById, stepOf, stepsOf, suggestPlan, tagsOf, type Skill} from '../data/skills';
+import {NodePreview, TagRow} from '../shared/NodePreview';
 import {useStore} from '../data/store';
 import type {Feel, Student} from '../data/types';
 import {Confetti} from '../guide/Confetti';
@@ -227,17 +228,23 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
  */
 export function MapScreen({student, onClose, onLearn}: {student: Student; onClose: () => void; onLearn: (lessonId: string) => void}) {
   const {data} = useStore();
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const preview = previewId ? data.map.nodes.find(n => n.id === previewId) : undefined;
   const plan = new Set(currentPlan(data, student));
   const node = (s: Skill, isPart: boolean) => {
     const learned = isLearned(student, s);
+    const tags = tagsOf(data, s);
     return (
-      <ClickableCard label={`Learn ${s.title}`} variant="muted" padding={3} className="stage-open" isDisabled={!s.lessonId} onClick={() => s.lessonId && onLearn(s.lessonId)}>
+      <ClickableCard label={`See ${s.title}`} variant="muted" padding={3} className="stage-open" onClick={() => setPreviewId(s.id)}>
         <HStack gap={3} vAlign="center">
           <Center width={isPart ? 32 : 26} height={isPart ? 32 : 26} className={learned ? 'knowledge-node knowledge-node-done' : 'knowledge-node'}>
             {learned && <Icon icon="check" size="sm" color="inherit" />}
           </Center>
           <StackItem size="fill">
-            <Text weight={isPart ? 'semibold' : 'normal'}>{s.title}</Text>
+            <VStack gap={1}>
+              <Text weight={isPart ? 'semibold' : 'normal'}>{s.title}</Text>
+              <TagRow tags={tags} />
+            </VStack>
           </StackItem>
           {plan.has(s.id) && <Token label="In your plan" size="sm" />}
         </HStack>
@@ -276,6 +283,25 @@ export function MapScreen({student, onClose, onLearn}: {student: Student; onClos
           {stepsOf(data).map(step => branch(step, true, new Set()))}
         </VStack>
       </VStack>
+      <NodePreview
+        node={preview}
+        onClose={() => setPreviewId(null)}
+        actions={
+          preview?.lessonId ? (
+            <Button
+              variant="primary"
+              label={preview && isLearned(student, preview) ? 'Do it again' : 'Start the lesson'}
+              onClick={() => {
+                const id = preview.lessonId!;
+                setPreviewId(null);
+                onLearn(id);
+              }}
+            />
+          ) : (
+            <Text type="supporting" color="secondary">Your teacher hasn't added the lesson yet.</Text>
+          )
+        }
+      />
     </FocusScreen>
   );
 }
