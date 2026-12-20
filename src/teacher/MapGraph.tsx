@@ -238,11 +238,13 @@ export function MapCanvas({
           })}
           {nodes.map(p => {
             const isRoot = destinations.has(p.node.id);
+            // An outcome (where some course ends) always wears a black border, even with no course on.
+            const isGoal = data.courses.some(c => c.destinationId === p.node.id);
             const lit = highlight ? (highlight.has(p.node.id) ? 'is-lit' : 'is-dim') : '';
             return (
               <g
                 key={p.node.id}
-                className={`map-node ${isRoot ? 'map-node-outcome' : ''} ${isRoot ? '' : lit}`}
+                className={`map-node ${isRoot ? 'map-node-outcome' : isGoal ? 'map-node-goal' : ''} ${isRoot ? '' : lit}`}
                 role="button"
                 tabIndex={0}
                 aria-label={`Edit ${p.node.title}`}

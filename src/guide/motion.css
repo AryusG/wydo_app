@@ -206,6 +206,7 @@
 .map-node[role='button']:focus { outline: none; }
 .map-node-step rect { stroke: var(--color-accent); stroke-width: 2; }
 .map-node-outcome rect { fill: var(--color-brand); stroke: none; }
+.map-node-goal rect { stroke: var(--color-text-primary); stroke-width: 2.5; }
 .map-node-outcome text, .map-node-outcome .map-kicker { fill: var(--color-on-brand); }
 .map-dot { fill: var(--color-error); }
 .map-scroll { overflow: auto; max-height: 72vh; }
