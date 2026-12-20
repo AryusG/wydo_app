@@ -51,10 +51,10 @@ export function MapPage() {
   const [isLessons, setIsLessons] = useState(false);
   const [shown, setShown] = useState<string[]>([]);
 
-  const add = (onPath: boolean, under?: string) => {
+  const add = (onPath: boolean, under?: string, pos?: {x: number; y: number}) => {
     const id = newId('n');
     update(d => {
-      d.map.nodes.push({id, title: onPath ? `Step ${d.map.steps.length + 1}` : 'New concept', note: '', lessonId: null, easierIds: []});
+      d.map.nodes.push({id, title: onPath ? `Step ${d.map.steps.length + 1}` : 'New concept', note: '', lessonId: null, easierIds: [], ...(pos ? {pos} : {})});
       if (onPath) d.map.steps.push(id);
       if (under) d.map.nodes.find(n => n.id === under)?.easierIds.push(id);
     });
@@ -86,25 +86,23 @@ export function MapPage() {
       <MapCanvas
         onOpen={setEditingId}
         onOpenOutcome={() => setIsOutcomeOpen(true)}
+        onAddAt={pos => add(false, undefined, pos)}
+        onAddUnder={id => add(false, id)}
         highlight={highlight}
         overlay={({zoom, fit}) => (
           <>
-            <Card padding={3} elevation="med" className="map-panel map-panel-courses">
-              <VStack gap={2}>
-                <Text weight="semibold">Show what each course covers</Text>
-                <HStack gap={1} wrap="wrap">
-                  {data.courses.map(c => (
-                    <ToggleButton
-                      key={c.id}
-                      size="sm"
-                      label={`${c.title} · ${inCount(c.id)}`}
-                      isPressed={shown.includes(c.id)}
-                      onPressedChange={on => setShown(list => (on ? [...list, c.id] : list.filter(x => x !== c.id)))}
-                    />
-                  ))}
-                </HStack>
-              </VStack>
-            </Card>
+            {/* Course pills: tap one to light up what that course covers. */}
+            <HStack gap={1} wrap="wrap" className="map-panel map-panel-courses">
+              {data.courses.map(c => (
+                <ToggleButton
+                  key={c.id}
+                  size="sm"
+                  label={`${c.title} · ${inCount(c.id)}`}
+                  isPressed={shown.includes(c.id)}
+                  onPressedChange={on => setShown(list => (on ? [...list, c.id] : list.filter(x => x !== c.id)))}
+                />
+              ))}
+            </HStack>
             <Card padding={2} elevation="med" className="map-panel map-panel-tools">
               <HStack gap={1} wrap="wrap">
                 <Button size="sm" variant="primary" label="Add step" icon={<PlusIcon />} onClick={() => add(true)} />
@@ -121,7 +119,7 @@ export function MapPage() {
             </Card>
             <Card padding={2} elevation="low" className="map-panel map-panel-legend">
               <Text size="sm" color="secondary">
-                Drag to move. Pinch to zoom. Click anything to edit it. Red dot: no lesson yet.
+                Click empty space to add a concept. Hover a node for + to add one under it. Drag to move, pinch to zoom.
               </Text>
             </Card>
           </>

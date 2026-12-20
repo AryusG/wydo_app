@@ -240,6 +240,8 @@ export type MapNode = {
   lessonId: string | null;
   /** Easier concepts the guide can drill down to from here. */
   easierIds: string[];
+  /** Where the admin dropped it on the map. Without one, the map lays it out by itself. */
+  pos?: {x: number; y: number};
 };
 
 /** The outcome broken down: a linear path first, then easier concepts connected underneath. */

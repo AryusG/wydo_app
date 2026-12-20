@@ -243,3 +243,20 @@
 .post-card-writing:focus-within { border-color: var(--color-accent) !important; }
 .tone-good { color: var(--color-text-success) !important; }
 .tone-bad { color: var(--color-text-error) !important; }
+/* Course pills float on the map, nothing around them. */
+.map-panel-courses { max-width: calc(100% - var(--spacing-8) * 14); }
+.map-panel-courses button { border-radius: var(--radius-full) !important; background: var(--color-background-card) !important; box-shadow: 0 0 0 1px var(--color-border) !important; }
+.map-panel-courses button[aria-pressed='true'] { background: var(--color-accent) !important; color: var(--color-on-accent) !important; box-shadow: none !important; }
+@media (max-width: 900px) { .map-panel-courses { max-width: none; } }
+/* Adding on the map */
+.map-bg { cursor: copy; }
+.map-ghost rect { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.6; }
+.map-ghost text { fill: var(--color-text-secondary); font-size: 13px; }
+.map-hover-pad { fill: transparent; }
+.map-add { opacity: 0; transition: opacity 120ms ease; cursor: pointer; }
+.map-node:hover .map-add, .map-add:focus-visible { opacity: 1; }
+.map-add circle { fill: var(--color-accent); }
+.map-add path { stroke: var(--color-on-accent); stroke-width: 2; stroke-linecap: round; }
+.map-add:focus { outline: none; }
+.map-node rect.map-hover-pad, .map-node[role='button']:hover rect.map-hover-pad { fill: transparent !important; stroke: none !important; }
+.map-node.is-lit rect.map-hover-pad { fill: transparent !important; stroke: none !important; }

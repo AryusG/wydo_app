@@ -26,12 +26,12 @@ function layout(data: AppData) {
     }
   }
   // Concepts nothing points to yet still show, on their own row at the bottom.
-  const loose = data.map.nodes.filter(n => !depth.has(n.id));
+  const loose = data.map.nodes.filter(n => !depth.has(n.id) && !n.pos);
   const deepest = Math.max(0, ...depth.values());
   loose.forEach(n => depth.set(n.id, deepest + 1));
 
   const rows: MapNode[][] = [];
-  for (const n of [...steps, ...data.map.nodes.filter(n => !steps.includes(n))]) (rows[depth.get(n.id)!] ??= []).push(n);
+  for (const n of [...steps, ...data.map.nodes.filter(n => !steps.includes(n) && depth.has(n.id))]) (rows[depth.get(n.id)!] ??= []).push(n);
   const placed = new Map<string, Placed>();
   const widest = Math.max(1, ...rows.map(r => r?.length ?? 0));
   const width = widest * (W + GAP_X) - GAP_X;
@@ -48,6 +48,8 @@ function layout(data: AppData) {
     const rowWidth = row.length * (W + GAP_X) - GAP_X;
     row.forEach((n, i) => placed.set(n.id, {node: n, row: d, x: (width - rowWidth) / 2 + i * (W + GAP_X), y: (d + 1) * (H + GAP_Y)}));
   });
+  // Nodes the admin dropped somewhere stay where they were put.
+  for (const n of data.map.nodes) if (n.pos && !placed.has(n.id)) placed.set(n.id, {node: n, row: -1, x: n.pos.x, y: n.pos.y});
   return {placed, width, height: (rows.length + 1) * (H + GAP_Y) - GAP_Y, steps};
 }
 
@@ -66,7 +68,11 @@ export function MapCanvas({
   onOpenOutcome,
   highlight,
   overlay,
+  onAddAt,
+  onAddUnder,
 }: {
+  onAddAt: (pos: {x: number; y: number}) => void;
+  onAddUnder: (id: string) => void;
   onOpen: (id: string) => void;
   onOpenOutcome: () => void;
   highlight: Set<string> | null;
@@ -78,6 +84,7 @@ export function MapCanvas({
   const nodes = [...placed.values()];
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View | null>(null);
+  const [ghost, setGhost] = useState<{x: number; y: number} | null>(null);
   const drag = useRef<{id: number; x: number; y: number; moved: boolean} | null>(null);
   const pointers = useRef(new Map<number, {x: number; y: number}>());
   const pinch = useRef<number | null>(null);
@@ -86,7 +93,7 @@ export function MapCanvas({
     const box = svgRef.current?.getBoundingClientRect();
     if (!box) return;
     // Leave room for the tool panels at the top and bottom.
-    const top = box.width < 768 ? 190 : 120;
+    const top = box.width < 768 ? 120 : 80;
     const room = box.height - top - 90;
     // On a phone, stay readable and let them drag to see the rest.
     const k = clamp(Math.max(box.width < 768 ? 0.6 : 0, Math.min(1.1, (box.width - 48) / width, room / height)));
@@ -164,6 +171,10 @@ export function MapCanvas({
   };
 
   const v = view ?? {x: 0, y: 0, k: 1};
+  const toMap = (clientX: number, clientY: number) => {
+    const box = svgRef.current!.getBoundingClientRect();
+    return {x: (clientX - box.left - v.x) / v.k, y: (clientY - box.top - v.y) / v.k};
+  };
   const last = steps.length ? placed.get(steps[steps.length - 1].id) : undefined;
   const lastX = last ? last.x + W / 2 : 0;
   const intoX = outcomeX + W / 2 + (last && last.x > outcomeX ? W / 4 : 0);
@@ -188,7 +199,20 @@ export function MapCanvas({
             <path d="M0 0 L10 5 L0 10 z" className="map-arrow" />
           </marker>
         </defs>
-        <rect width="100%" height="100%" fill="url(#map-dots)" />
+        {/* Empty map: hover shows where a new node would go; click adds it there. */}
+        <rect
+          width="100%"
+          height="100%"
+          fill="url(#map-dots)"
+          className="map-bg"
+          onPointerMove={e => setGhost(pointers.current.size === 0 ? toMap(e.clientX, e.clientY) : null)}
+          onPointerLeave={() => setGhost(null)}
+          onClick={e => {
+            if (drag.current?.moved) return;
+            const at = toMap(e.clientX, e.clientY);
+            onAddAt({x: Math.round(at.x - W / 2), y: Math.round(at.y - H / 2)});
+          }}
+        />
         <g transform={`translate(${v.x} ${v.y}) scale(${v.k})`} visibility={view ? 'visible' : 'hidden'}>
           {last && <path className="map-link map-link-path" d={`M${lastX} ${last.y} C${lastX} ${H + GAP_Y / 2} ${intoX} ${H + GAP_Y / 2} ${intoX} ${H + 2}`} markerEnd="url(#map-arrow)" />}
           {steps.slice(1).map((s, i) => {
@@ -205,6 +229,14 @@ export function MapCanvas({
               const dim = highlight != null && !(highlight.has(p.node.id) && highlight.has(id));
               return <path key={`${p.node.id}-${id}`} className={`map-link ${dim ? 'is-dim' : ''}`} d={`M${p.x + W / 2} ${p.y + H} C${p.x + W / 2} ${midY} ${c.x + W / 2} ${midY} ${c.x + W / 2} ${c.y}`} />;
             }),
+          )}
+          {ghost && (
+            <g className="map-ghost" pointerEvents="none">
+              <rect x={ghost.x - W / 2} y={ghost.y - H / 2} width={W} height={H} rx={14} />
+              <text x={ghost.x} y={ghost.y + 5} textAnchor="middle">
+                + New concept
+              </text>
+            </g>
           )}
           <g className="map-node map-node-outcome" role="button" tabIndex={0} aria-label={`Edit the final destination, ${data.outcome.title}`} onClick={open(onOpenOutcome)} onKeyDown={keys(onOpenOutcome)}>
             <rect x={outcomeX} y={0} width={W} height={H} rx={14} />
@@ -226,6 +258,7 @@ export function MapCanvas({
                 tabIndex={0}
                 aria-label={`Edit ${p.node.title}`}
                 onClick={open(() => onOpen(p.node.id))}
+                onPointerEnter={() => setGhost(null)}
                 onKeyDown={keys(() => onOpen(p.node.id))}
               >
                 <title>{p.node.title}</title>
@@ -239,6 +272,28 @@ export function MapCanvas({
                   {clip(p.node.title)}
                 </text>
                 {!p.node.lessonId && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
+                {/* Hover a node: a plus below it adds an easier concept underneath. */}
+                <rect x={p.x} y={p.y + H} width={W} height={28} className="map-hover-pad" />
+                <g
+                  className="map-add"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Add an easier concept under ${p.node.title}`}
+                  onClick={e => {
+                    e.stopPropagation();
+                    if (!drag.current?.moved) onAddUnder(p.node.id);
+                  }}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onAddUnder(p.node.id);
+                    }
+                  }}
+                >
+                  <circle cx={p.x + W / 2} cy={p.y + H + 14} r={11} />
+                  <path d={`M${p.x + W / 2 - 5} ${p.y + H + 14} h10 M${p.x + W / 2} ${p.y + H + 9} v10`} />
+                </g>
               </g>
             );
           })}
