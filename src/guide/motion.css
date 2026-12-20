@@ -245,7 +245,7 @@
 .tone-bad { color: var(--color-text-error) !important; }
 /* Course pills float on the map, nothing around them. */
 .map-panel-courses { max-width: calc(100% - var(--spacing-8) * 14); }
-.map-panel-courses button { border-radius: var(--radius-full) !important; background: var(--color-background-card) !important; box-shadow: 0 0 0 1px var(--color-border) !important; }
+.map-panel-courses button { border-radius: var(--radius-full) !important; background: transparent !important; box-shadow: 0 0 0 1px var(--color-border) !important; }
 .map-panel-courses button[aria-pressed='true'] { background: var(--color-accent) !important; color: var(--color-on-accent) !important; box-shadow: none !important; }
 @media (max-width: 900px) { .map-panel-courses { max-width: none; } }
 /* Adding on the map */
@@ -260,3 +260,7 @@
 .map-add:focus { outline: none; }
 .map-node rect.map-hover-pad, .map-node[role='button']:hover rect.map-hover-pad { fill: transparent !important; stroke: none !important; }
 .map-node.is-lit rect.map-hover-pad { fill: transparent !important; stroke: none !important; }
+/* A toggled course's own order on the map */
+.map-order circle { fill: var(--color-accent); }
+.map-order text { fill: var(--color-on-accent) !important; font-size: 12px !important; font-weight: 700 !important; }
+.map-order-link { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.55; pointer-events: none; }

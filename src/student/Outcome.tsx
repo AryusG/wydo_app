@@ -80,7 +80,7 @@ export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Studen
                   <StackItem size="fill">
                     <VStack gap={0.5}>
                       <Text weight="semibold">{s.title}</Text>
-                      <Text type="supporting" color="secondary">{isStep(data, s.id) ? 'A step towards the final level' : `Makes ${stepOf(data, s.id)?.title ?? 'a step'} easier`}</Text>
+                      <Text type="supporting" color="secondary">{isStep(data, s.id) ? 'Part of the final level' : `Makes ${stepOf(data, s.id)?.title ?? 'a step'} easier`}</Text>
                     </VStack>
                   </StackItem>
                   <Icon icon="chevronRight" color="secondary" />

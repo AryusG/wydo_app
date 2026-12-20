@@ -9,12 +9,15 @@ import type {AppData, Feel, MapNode, Student} from './types';
 export type Skill = MapNode;
 
 export const nodeById = (data: AppData, id: string) => data.map.nodes.find(n => n.id === id);
-export const stepsOf = (data: AppData): Skill[] => data.map.steps.map(id => nodeById(data, id)).filter((n): n is Skill => n != null);
+/** The final destination: a node like the others, at the top of the map. */
+export const rootOf = (data: AppData) => nodeById(data, data.map.rootId);
+/** The big parts right under the destination (what the guide asks about after a try). */
+export const stepsOf = (data: AppData): Skill[] => (rootOf(data)?.easierIds ?? []).map(id => nodeById(data, id)).filter((n): n is Skill => n != null);
 export const easierOf = (data: AppData, node: Skill): Skill[] => node.easierIds.map(id => nodeById(data, id)).filter((n): n is Skill => n != null);
-export const isStep = (data: AppData, id: string) => data.map.steps.includes(id);
+export const isStep = (data: AppData, id: string) => rootOf(data)?.easierIds.includes(id) ?? false;
 
 /** Everything on the map that has a lesson to learn it with. */
-export const learnable = (data: AppData) => data.map.nodes.filter(n => n.lessonId);
+export const learnable = (data: AppData) => data.map.nodes.filter(n => n.lessonId && n.id !== data.map.rootId);
 export const isLearned = (student: Student, node: Skill) => !!node.lessonId && student.completedLessonIds.includes(node.lessonId);
 export const learnedCount = (data: AppData, student: Student) => learnable(data).filter(n => isLearned(student, n)).length;
 

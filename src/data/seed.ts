@@ -50,16 +50,17 @@ function demoActivity(): AppData['activity'] {
   return out;
 }
 
-const node = (id: string, title: string, lessonId: string, easierIds: string[] = [], note = ''): AppData['map']['nodes'][number] => ({id, title, note, lessonId, easierIds});
+const node = (id: string, title: string, lessonId: string | null, easierIds: string[] = [], note = ''): AppData['map']['nodes'][number] => ({id, title, note, lessonId, easierIds});
 
 export const seedData: AppData = {
   // Placeholder map for the Tarantella practice run. The admin renames and relinks everything.
   map: {
-    steps: ['p1', 'p2', 'p3'],
+    rootId: 'goal',
     nodes: [
-      node('p1', 'Step 1 (rename me)', 'c1l1', ['e1', 'e2'], 'First part of the piece, in the order you would teach it.'),
-      node('p2', 'Step 2 (rename me)', 'c1l3', ['e3']),
-      node('p3', 'Step 3 (rename me)', 'c2l1', ['e2', 'e4']),
+      node('goal', 'Play Tarantella', null, ['p1', 'p2', 'p3'], 'Play the whole piece from memory, in tempo.'),
+      node('p1', 'Part 1 (rename me)', 'c1l1', ['e1', 'e2'], 'One big part of the piece.'),
+      node('p2', 'Part 2 (rename me)', 'c1l3', ['e3']),
+      node('p3', 'Part 3 (rename me)', 'c2l1', ['e2', 'e4']),
       node('e1', 'Easier concept A', 'c1l1a', ['e5']),
       node('e2', 'Easier concept B', 'c1l1b'),
       node('e3', 'Easier concept C', 'c1l1b1', ['e5']),

@@ -26,7 +26,7 @@ function layout(data: AppData) {
     }
   }
   // Concepts nothing points to yet still show, on their own row at the bottom.
-  const loose = data.map.nodes.filter(n => !depth.has(n.id) && !n.pos);
+  const loose = data.map.nodes.filter(n => !depth.has(n.id) && !n.pos && n.id !== data.map.rootId);
   const deepest = Math.max(0, ...depth.values());
   loose.forEach(n => depth.set(n.id, deepest + 1));
 
@@ -48,8 +48,11 @@ function layout(data: AppData) {
     const rowWidth = row.length * (W + GAP_X) - GAP_X;
     row.forEach((n, i) => placed.set(n.id, {node: n, row: d, x: (width - rowWidth) / 2 + i * (W + GAP_X), y: (d + 1) * (H + GAP_Y)}));
   });
+  // The final destination sits on top, in the middle.
+  const root = data.map.nodes.find(n => n.id === data.map.rootId);
+  if (root) placed.set(root.id, {node: root, row: -1, x: width / 2 - W / 2, y: 0});
   // Nodes the admin dropped somewhere stay where they were put.
-  for (const n of data.map.nodes) if (n.pos && !placed.has(n.id)) placed.set(n.id, {node: n, row: -1, x: n.pos.x, y: n.pos.y});
+  for (const n of data.map.nodes) if (n.pos && !placed.has(n.id)) placed.set(n.id, {node: n, row: -2, x: n.pos.x, y: n.pos.y});
   return {placed, width, height: (rows.length + 1) * (H + GAP_Y) - GAP_Y, steps};
 }
 
@@ -65,7 +68,7 @@ const clamp = (k: number) => Math.min(2.5, Math.max(0.25, k));
  */
 export function MapCanvas({
   onOpen,
-  onOpenOutcome,
+  order,
   highlight,
   overlay,
   onAddAt,
@@ -74,13 +77,13 @@ export function MapCanvas({
   onAddAt: (pos: {x: number; y: number}) => void;
   onAddUnder: (id: string) => void;
   onOpen: (id: string) => void;
-  onOpenOutcome: () => void;
+  /** The course order to show (1, 2, 3...), when a course is toggled on. */
+  order: string[] | null;
   highlight: Set<string> | null;
   overlay: (controls: {zoom: (by: number) => void; fit: () => void}) => ReactNode;
 }) {
   const {data} = useStore();
-  const {placed, width, height, steps} = layout(data);
-  const outcomeX = width / 2 - W / 2;
+  const {placed, width, height} = layout(data);
   const nodes = [...placed.values()];
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View | null>(null);
@@ -175,9 +178,7 @@ export function MapCanvas({
     const box = svgRef.current!.getBoundingClientRect();
     return {x: (clientX - box.left - v.x) / v.k, y: (clientY - box.top - v.y) / v.k};
   };
-  const last = steps.length ? placed.get(steps[steps.length - 1].id) : undefined;
-  const lastX = last ? last.x + W / 2 : 0;
-  const intoX = outcomeX + W / 2 + (last && last.x > outcomeX ? W / 4 : 0);
+  const ordered = (order ?? []).map(id => placed.get(id)).filter((p): p is Placed => p != null);
 
   return (
     <>
@@ -214,13 +215,6 @@ export function MapCanvas({
           }}
         />
         <g transform={`translate(${v.x} ${v.y}) scale(${v.k})`} visibility={view ? 'visible' : 'hidden'}>
-          {last && <path className="map-link map-link-path" d={`M${lastX} ${last.y} C${lastX} ${H + GAP_Y / 2} ${intoX} ${H + GAP_Y / 2} ${intoX} ${H + 2}`} markerEnd="url(#map-arrow)" />}
-          {steps.slice(1).map((s, i) => {
-            const a = placed.get(steps[i].id);
-            const b = placed.get(s.id);
-            if (!a || !b) return null;
-            return <line key={s.id} className="map-link map-link-path" x1={a.x + W} y1={a.y + H / 2} x2={b.x - 2} y2={b.y + H / 2} markerEnd="url(#map-arrow)" />;
-          })}
           {nodes.flatMap(p =>
             p.node.easierIds.map(id => {
               const c = placed.get(id);
@@ -238,22 +232,18 @@ export function MapCanvas({
               </text>
             </g>
           )}
-          <g className="map-node map-node-outcome" role="button" tabIndex={0} aria-label={`Edit the final destination, ${data.outcome.title}`} onClick={open(onOpenOutcome)} onKeyDown={keys(onOpenOutcome)}>
-            <rect x={outcomeX} y={0} width={W} height={H} rx={14} />
-            <text x={outcomeX + W / 2} y={H / 2 - 7} textAnchor="middle" className="map-kicker">
-              FINAL DESTINATION
-            </text>
-            <text x={outcomeX + W / 2} y={H / 2 + 12} textAnchor="middle">
-              {clip(data.outcome.title)}
-            </text>
-          </g>
+          {/* The toggled course's own order, joined up 1 → 2 → 3. */}
+          {ordered.slice(1).map((b, i) => {
+            const a = ordered[i];
+            return <line key={`o-${b.node.id}`} className="map-order-link" x1={a.x + W / 2} y1={a.y + H / 2} x2={b.x + W / 2} y2={b.y + H / 2} />;
+          })}
           {nodes.map(p => {
-            const isStep = p.row === 0 && steps.includes(p.node);
+            const isRoot = p.node.id === data.map.rootId;
             const lit = highlight ? (highlight.has(p.node.id) ? 'is-lit' : 'is-dim') : '';
             return (
               <g
                 key={p.node.id}
-                className={`map-node ${isStep ? 'map-node-step' : ''} ${lit}`}
+                className={`map-node ${isRoot ? 'map-node-outcome' : ''} ${isRoot ? '' : lit}`}
                 role="button"
                 tabIndex={0}
                 aria-label={`Edit ${p.node.title}`}
@@ -263,15 +253,23 @@ export function MapCanvas({
               >
                 <title>{p.node.title}</title>
                 <rect x={p.x} y={p.y} width={W} height={H} rx={14} />
-                {isStep && (
+                {isRoot && (
                   <text x={p.x + W / 2} y={p.y + H / 2 - 7} textAnchor="middle" className="map-kicker">
-                    {`STEP ${steps.indexOf(p.node) + 1}`}
+                    FINAL DESTINATION
                   </text>
                 )}
-                <text x={p.x + W / 2} y={p.y + H / 2 + (isStep ? 12 : 5)} textAnchor="middle">
+                <text x={p.x + W / 2} y={p.y + H / 2 + (isRoot ? 12 : 5)} textAnchor="middle">
                   {clip(p.node.title)}
                 </text>
-                {!p.node.lessonId && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
+                {!p.node.lessonId && !isRoot && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
+                {order?.includes(p.node.id) && (
+                  <g className="map-order">
+                    <circle cx={p.x} cy={p.y} r={12} />
+                    <text x={p.x} y={p.y + 4} textAnchor="middle">
+                      {order.indexOf(p.node.id) + 1}
+                    </text>
+                  </g>
+                )}
                 {/* Hover a node: a plus below it adds an easier concept underneath. */}
                 <rect x={p.x} y={p.y + H} width={W} height={28} className="map-hover-pad" />
                 <g

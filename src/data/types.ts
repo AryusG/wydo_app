@@ -244,10 +244,14 @@ export type MapNode = {
   pos?: {x: number; y: number};
 };
 
-/** The outcome broken down: a linear path first, then easier concepts connected underneath. */
+/**
+ * The outcome broken down. The final destination is a node like any other
+ * (rootId); its easier links are the big parts of the piece, and each of
+ * those has easier concepts underneath. There's no fixed order: a course
+ * sets its own order through the order of its lessons.
+ */
 export type LearningMap = {
-  /** The path, in order. Each id is a node. */
-  steps: string[];
+  rootId: string;
   nodes: MapNode[];
 };
 

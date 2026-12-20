@@ -6,7 +6,6 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {IconButton} from '@astryxdesign/core/IconButton';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, VStack} from '@astryxdesign/core/Stack';
-import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -47,15 +46,13 @@ export function courseOfNode(data: AppData, n: MapNode): string | null {
 export function MapPage() {
   const {data, update} = useStore();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [isOutcomeOpen, setIsOutcomeOpen] = useState(false);
   const [isLessons, setIsLessons] = useState(false);
   const [shown, setShown] = useState<string[]>([]);
 
-  const add = (onPath: boolean, under?: string, pos?: {x: number; y: number}) => {
+  const add = (under?: string, pos?: {x: number; y: number}) => {
     const id = newId('n');
     update(d => {
-      d.map.nodes.push({id, title: onPath ? `Step ${d.map.steps.length + 1}` : 'New concept', note: '', lessonId: null, easierIds: [], ...(pos ? {pos} : {})});
-      if (onPath) d.map.steps.push(id);
+      d.map.nodes.push({id, title: under === d.map.rootId ? 'New part' : 'New concept', note: '', lessonId: null, easierIds: [], ...(pos ? {pos} : {})});
       if (under) d.map.nodes.find(n => n.id === under)?.easierIds.push(id);
     });
     setEditingId(id);
@@ -79,15 +76,24 @@ export function MapPage() {
     );
 
   const inCount = (courseId: string) => data.map.nodes.filter(n => courseOfNode(data, n) === courseId).length;
+  // A course sets its own order: the order of its lessons, nested ones included.
+  const order = shown.length
+    ? shown.flatMap(courseId => {
+        const course = data.courses.find(c => c.id === courseId);
+        if (!course) return [];
+        const walk = (list: Lesson[]): string[] => list.flatMap(l => [...data.map.nodes.filter(n => n.lessonId === l.id).map(n => n.id), ...walk(l.children ?? [])]);
+        return walk(lessonsOf(course));
+      })
+    : null;
   const highlight = shown.length ? new Set(data.map.nodes.filter(n => shown.includes(courseOfNode(data, n) ?? '')).map(n => n.id)) : null;
 
   return (
     <Stack className="map-stage">
       <MapCanvas
         onOpen={setEditingId}
-        onOpenOutcome={() => setIsOutcomeOpen(true)}
-        onAddAt={pos => add(false, undefined, pos)}
-        onAddUnder={id => add(false, id)}
+        order={order}
+        onAddAt={pos => add(undefined, pos)}
+        onAddUnder={id => add(id)}
         highlight={highlight}
         overlay={({zoom, fit}) => (
           <>
@@ -105,8 +111,7 @@ export function MapPage() {
             </HStack>
             <Card padding={2} elevation="med" className="map-panel map-panel-tools">
               <HStack gap={1} wrap="wrap">
-                <Button size="sm" variant="primary" label="Add step" icon={<PlusIcon />} onClick={() => add(true)} />
-                <Button size="sm" label="Add concept" icon={<PlusIcon />} onClick={() => add(false)} />
+                <Button size="sm" label="Add node" icon={<PlusIcon />} onClick={() => add()} />
                 <Button size="sm" variant="ghost" label="Courses and lessons" onClick={() => setIsLessons(true)} />
               </HStack>
             </Card>
@@ -119,25 +124,15 @@ export function MapPage() {
             </Card>
             <Card padding={2} elevation="low" className="map-panel map-panel-legend">
               <Text size="sm" color="secondary">
-                Click empty space to add a concept. Hover a node for + to add one under it. Drag to move, pinch to zoom.
+                Click empty space to add a node. Hover a node for + to add one under it. Pick a course to see its order.
               </Text>
             </Card>
           </>
         )}
       />
 
-      <Dialog isOpen={isOutcomeOpen} onOpenChange={setIsOutcomeOpen} width={520} padding={5} purpose="info">
-        <VStack gap={4}>
-          <DialogHeader title="Final destination" onOpenChange={setIsOutcomeOpen} />
-          <TextInput label="What they'll be able to do" value={data.outcome.title} onChange={v => update(d => void (d.outcome.title = v))} />
-          <TextArea label="Description" value={data.outcome.description} onChange={v => update(d => void (d.outcome.description = v))} rows={3} />
-          <HStack hAlign="end">
-            <Button variant="primary" label="Done" onClick={() => setIsOutcomeOpen(false)} />
-          </HStack>
-        </VStack>
-      </Dialog>
 
-      <NodeEditor id={editingId} onClose={() => setEditingId(null)} onAddUnder={id => add(false, id)} />
+      <NodeEditor id={editingId} onClose={() => setEditingId(null)} onAddUnder={id => add(id)} />
     </Stack>
   );
 }
@@ -152,14 +147,8 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
     });
   // Anything already above this node can't go under it, or the map would loop.
   const above = node ? new Set(data.map.nodes.filter(n => below(data, n).some(b => b.id === node.id)).map(n => n.id)) : new Set<string>();
-  const choices = node ? data.map.nodes.filter(n => n.id !== node.id && !above.has(n.id) && !data.map.steps.includes(n.id)) : [];
-  const onPath = node ? data.map.steps.includes(node.id) : false;
-  const index = node ? data.map.steps.indexOf(node.id) : -1;
-  const moveTo = (to: number) =>
-    update(d => {
-      const [moved] = d.map.steps.splice(index, 1);
-      d.map.steps.splice(to, 0, moved);
-    });
+  const isRoot = node?.id === data.map.rootId;
+  const choices = node ? data.map.nodes.filter(n => n.id !== node.id && n.id !== data.map.rootId && !above.has(n.id)) : [];
 
   return (
     <Dialog isOpen={node != null} onOpenChange={open => !open && onClose()} width={520} padding={0} purpose="info">
@@ -167,33 +156,38 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
         <VStack className="dialog-frame">
           {/* The form scrolls; Delete and Done stay pinned at the bottom. */}
           <VStack gap={4} padding={5} className="dialog-scroll">
-            <DialogHeader title={onPath ? 'Step' : 'Concept'} onOpenChange={open => !open && onClose()} />
-            <TextInput label="Name" value={node.title} onChange={v => edit(n => void (n.title = v))} />
-            <TextArea label="Note" description="Optional. Students see it when the guide asks about this." value={node.note} onChange={v => edit(n => void (n.note = v))} rows={2} />
+            <DialogHeader title={isRoot ? 'Final destination' : 'Node'} onOpenChange={open => !open && onClose()} />
+            <TextInput
+              label="Name"
+              value={node.title}
+              onChange={v =>
+                update(d => {
+                  const n = d.map.nodes.find(x => x.id === node.id);
+                  if (n) n.title = v;
+                  if (isRoot) d.outcome.title = v;
+                })
+              }
+            />
+            <TextArea
+              label="Note"
+              description={isRoot ? 'What students will be able to do.' : 'Optional. Students see it when the guide asks about this.'}
+              value={node.note}
+              onChange={v =>
+                update(d => {
+                  const n = d.map.nodes.find(x => x.id === node.id);
+                  if (n) n.note = v;
+                  if (isRoot) d.outcome.description = v;
+                })
+              }
+              rows={2}
+            />
             <Selector
               label="Lesson that teaches it"
               value={node.lessonId ?? ''}
               onChange={v => edit(n => void (n.lessonId = v || null))}
               options={[{value: '', label: 'None yet'}, ...allLessons(data)]}
             />
-            <Switch
-              label="On the path"
-              description="Steps on the path are part of the outcome itself. Turn off for a supporting concept."
-              value={onPath}
-              onChange={on =>
-                update(d => {
-                  d.map.steps = on ? [...d.map.steps, node.id] : d.map.steps.filter(s => s !== node.id);
-                })
-              }
-            />
-            {onPath && (
-              <HStack gap={2} vAlign="center">
-                <Text color="secondary">{`Step ${index + 1} of ${data.map.steps.length} on the path`}</Text>
-                <Button size="sm" label="Move earlier" isDisabled={index <= 0} onClick={() => moveTo(index - 1)} />
-                <Button size="sm" label="Move later" isDisabled={index >= data.map.steps.length - 1} onClick={() => moveTo(index + 1)} />
-              </HStack>
-            )}
-            <CheckboxList label="Easier concepts underneath" description="Where the guide drills down to from here." value={node.easierIds} onChange={v => edit(n => void (n.easierIds = v))}>
+            <CheckboxList label={isRoot ? 'The big parts underneath' : 'Easier concepts underneath'} description="Where the guide drills down to from here." value={node.easierIds} onChange={v => edit(n => void (n.easierIds = v))}>
               {choices.map(c => (
                 <CheckboxListItem key={c.id} value={c.id} label={c.title} description={easierOf(data, c).length ? `Has ${easierOf(data, c).length} easier underneath` : undefined} />
               ))}
@@ -203,18 +197,21 @@ function NodeEditor({id, onClose, onAddUnder}: {id: string | null; onClose: () =
             </HStack>
           </VStack>
           <HStack hAlign="between" padding={4} className="dialog-footer">
+            {isRoot ? (
+              <Text type="supporting" color="secondary">The final destination can't be deleted.</Text>
+            ) : (
             <Button
               variant="ghost"
               label="Delete"
               onClick={() => {
                 update(d => {
                   d.map.nodes = d.map.nodes.filter(n => n.id !== node.id);
-                  d.map.steps = d.map.steps.filter(s => s !== node.id);
                   for (const n of d.map.nodes) n.easierIds = n.easierIds.filter(e => e !== node.id);
                 });
                 onClose();
               }}
             />
+            )}
             <Button variant="primary" label="Done" onClick={onClose} />
           </HStack>
         </VStack>
