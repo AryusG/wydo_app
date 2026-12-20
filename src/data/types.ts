@@ -246,6 +246,15 @@ export type MapNode = {
   easierIds: string[];
   /** Where the admin dropped it on the map. Without one, the map lays it out by itself. */
   pos?: {x: number; y: number};
+  /** The techniques this node trains (ids from AppData.techniqueTags), such as left hand or bowing. */
+  tags?: string[];
+};
+
+/** A kind of technique a node can train. Shown as a coloured tag under the node's title. */
+export type TechniqueTag = {
+  id: string;
+  label: string;
+  color: 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'cyan' | 'blue' | 'purple' | 'pink' | 'gray';
 };
 
 /**
@@ -261,6 +270,8 @@ export type LearningMap = {
 
 export type AppData = {
   map: LearningMap;
+  /** The technique tags the admin can put on nodes. */
+  techniqueTags: TechniqueTag[];
   /** Every certificate issued, to any student. */
   certificates: Certificate[];
   pricing: Pricing;

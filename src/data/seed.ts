@@ -50,7 +50,7 @@ function demoActivity(): AppData['activity'] {
   return out;
 }
 
-const node = (id: string, title: string, lessonId: string | null, easierIds: string[] = [], note = ''): AppData['map']['nodes'][number] => ({id, title, note, lessonId, easierIds});
+const node = (id: string, title: string, lessonId: string | null, easierIds: string[] = [], note = '', tags: string[] = []): AppData['map']['nodes'][number] => ({id, title, note, lessonId, easierIds, tags});
 
 export const seedData: AppData = {
   // Placeholder map for the Tarantella practice run. The admin renames and relinks everything.
@@ -58,16 +58,25 @@ export const seedData: AppData = {
     rootId: 'goal',
     nodes: [
       node('goal', 'Play Tarantella', null, ['p1', 'p2', 'p3'], 'Play the whole piece from memory, in tempo.'),
-      node('p1', 'Part 1 (rename me)', 'c1l1', ['e1', 'e2'], 'One big part of the piece.'),
-      node('p2', 'Part 2 (rename me)', 'c1l3', ['e3']),
-      node('p3', 'Part 3 (rename me)', 'c2l1', ['e2', 'e4']),
-      node('e1', 'Easier concept A', 'c1l1a', ['e5']),
-      node('e2', 'Easier concept B', 'c1l1b'),
-      node('e3', 'Easier concept C', 'c1l1b1', ['e5']),
-      node('e4', 'Easier concept D', 'c1l2'),
-      node('e5', 'Most basic concept', 'c1l1a1'),
+      node('p1', 'Part 1 (rename me)', 'c1l1', ['e1', 'e2'], 'One big part of the piece.', ['left']),
+      node('p2', 'Part 2 (rename me)', 'c1l3', ['e3'], '', ['right']),
+      node('p3', 'Part 3 (rename me)', 'c2l1', ['e2', 'e4'], '', ['rhythm']),
+      node('e1', 'Easier concept A', 'c1l1a', ['e5'], '', ['left', 'ear']),
+      node('e2', 'Easier concept B', 'c1l1b', [], '', ['right']),
+      node('e3', 'Easier concept C', 'c1l1b1', ['e5'], '', ['right', 'body']),
+      node('e4', 'Easier concept D', 'c1l2', [], '', ['rhythm', 'reading']),
+      node('e5', 'Most basic concept', 'c1l1a1', [], '', ['body']),
     ],
   },
+  // Placeholder technique tags. The admin renames, adds and removes them.
+  techniqueTags: [
+    {id: 'left', label: 'Left hand', color: 'blue'},
+    {id: 'right', label: 'Right hand (bow)', color: 'orange'},
+    {id: 'body', label: 'Physical set-up', color: 'green'},
+    {id: 'rhythm', label: 'Rhythm', color: 'purple'},
+    {id: 'ear', label: 'Intonation', color: 'pink'},
+    {id: 'reading', label: 'Reading', color: 'teal'},
+  ],
   certificates: [
     {id: 'certa1k2', studentId: 'u2', kind: 'stage', stageId: 's1', title: 'Stage 1', note: 'Placeholder. A note from your teacher.', issuedAt: now - 20 * day, issuedBy: 'teacher', isSeen: true},
   ],

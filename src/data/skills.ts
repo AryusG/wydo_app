@@ -1,4 +1,4 @@
-import type {AppData, Feel, MapNode, Student} from './types';
+import type {AppData, Feel, MapNode, Student, TechniqueTag} from './types';
 
 /**
  * The learning map as the student sees it, built from what the admin drew:
@@ -83,3 +83,15 @@ export function currentPlan(data: AppData, student: Student): string[] {
 }
 
 export const lastTry = (student: Student) => student.tries?.at(-1);
+
+/** The tags a node carries, in the order the admin set them up. */
+export function tagsOf(data: AppData, node: Skill): TechniqueTag[] {
+  return (data.techniqueTags ?? []).filter(t => node.tags?.includes(t.id));
+}
+
+/** What a node is built out of: the techniques of everything underneath it, minus its own. */
+export function builtFrom(data: AppData, node: Skill): TechniqueTag[] {
+  const ids = new Set(below(data, node).flatMap(n => n.tags ?? []));
+  for (const t of node.tags ?? []) ids.delete(t);
+  return (data.techniqueTags ?? []).filter(t => ids.has(t.id));
+}
