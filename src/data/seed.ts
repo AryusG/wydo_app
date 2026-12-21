@@ -52,6 +52,18 @@ function demoActivity(): AppData['activity'] {
 
 const node = (id: string, title: string, lessonId: string | null, easierIds: string[] = [], note = '', tags: string[] = []): AppData['map']['nodes'][number] => ({id, title, note, lessonId, easierIds, tags});
 
+const goals = ['Play the first line in tune', 'Clean shifts in bars 9 to 16', 'Whole piece at half speed', 'Smooth bow changes', 'Up to 80 bpm', 'Play it for a friend'];
+/** Example missions: the first `count` weeks done, for a student who started `daysAgo` days ago. */
+function weeksDone(count: number, daysAgo: number) {
+  const start = now - daysAgo * day;
+  return Array.from({length: count}, (_, i) => ({
+    week: i + 1,
+    goal: goals[i % goals.length],
+    setAt: start + i * 7 * day + hour,
+    video: {name: `week-${i + 1}.mp4`, size: 18_000_000, uploadedAt: start + i * 7 * day + 4 * day},
+  }));
+}
+
 export const seedData: AppData = {
   // Placeholder map for the Tarantella practice run. The admin renames and relinks everything.
   map: {
@@ -190,11 +202,13 @@ export const seedData: AppData = {
       id: 'u1', name: 'Sam Lee', cohortId: 'k1', courseAccess: 'all', hasCommunity: true,
       joinedAt: now - 0 * day,
       stageIndex: 0, isOnboarded: false, completedLessonIds: [], justUnlockedStageIndex: null,
+      missionsStartAt: now - 1 * hour,
     },
     {
       id: 'u2', name: 'Alex Kim', cohortId: 'k1', courseAccess: 'all', hasCommunity: true,
       joinedAt: now - 150 * day,
       stageIndex: 1, isOnboarded: true, completedLessonIds: ['c1l1', 'c1l2', 'c1l3', 'c2l1'], justUnlockedStageIndex: null,
+      missionsStartAt: now - 85 * day, missions: weeksDone(12, 85), guarantee: {continuedAt: now - 70 * day},
       look: {hat: 'beanie', color: 'sky', hair: 'none'},
     },
     {
@@ -208,6 +222,7 @@ export const seedData: AppData = {
       referredBy: 'u7',
       joinedAt: now - 60 * day,
       stageIndex: 0, isOnboarded: true, completedLessonIds: ['c1l1'], justUnlockedStageIndex: null,
+      missionsStartAt: now - 9 * day, missions: weeksDone(2, 9),
       look: {hat: 'bow', color: 'rose', hair: 'pigtails'},
     },
     {
@@ -215,6 +230,7 @@ export const seedData: AppData = {
       referredBy: 'u2',
       joinedAt: now - 90 * day,
       stageIndex: 0, isOnboarded: true, completedLessonIds: ['c1l1', 'c1l2'], justUnlockedStageIndex: null,
+      missionsStartAt: now - 16 * day, missions: weeksDone(2, 16),
       look: {hat: 'bandana', color: 'green', hair: 'none'},
     },
     {
@@ -222,6 +238,7 @@ export const seedData: AppData = {
       referredBy: 'u2',
       joinedAt: now - 40 * day,
       stageIndex: 0, isOnboarded: true, completedLessonIds: [], justUnlockedStageIndex: null,
+      missionsStartAt: now - 15 * day, missions: weeksDone(1, 15),
       look: {hat: 'beanie', color: 'purple', hair: 'pigtails'},
     },
     {
@@ -234,6 +251,7 @@ export const seedData: AppData = {
   exampleStudent: {
     id: 'example', name: 'Example student', isExample: true, cohortId: 'k1', courseAccess: 'all', hasCommunity: true,
     stageIndex: 0, isOnboarded: false, completedLessonIds: [], justUnlockedStageIndex: null,
+      missionsStartAt: now,
   },
   spaces: [
     {id: 'sp1', name: 'Announcements', description: 'News from your teacher.', cohortId: null, isAdminOnly: true},
