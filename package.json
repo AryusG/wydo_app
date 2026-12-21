@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "test:screens": "playwright test",
     "preview": "vite preview",
     "deploy": "wrangler deploy"
   },
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@astryxdesign/cli": "^0.7.30",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
