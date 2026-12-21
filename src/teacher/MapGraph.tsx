@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react';
-import {below, easierOf, stepsOf, tagsOf} from '../data/skills';
+import {below, easierOf, mapWithOnly, stepsOf, tagsOf} from '../data/skills';
 import {useStore} from '../data/store';
 import type {AppData, MapNode, TechniqueTag} from '../data/types';
 
@@ -80,16 +80,25 @@ export function MapCanvas({
   overlay,
   onAddAt,
   onAddUnder,
+  only,
+  learned,
 }: {
-  onAddAt: (pos: {x: number; y: number}) => void;
-  onAddUnder: (id: string) => void;
+  /** Leave out the add props for a read-only map (the student's). */
+  onAddAt?: (pos: {x: number; y: number}) => void;
+  onAddUnder?: (id: string) => void;
+  /** Show only these nodes (plus the top). Links pass through hidden ones. */
+  only?: Set<string>;
+  /** Nodes to mark as learned. */
+  learned?: Set<string>;
   onOpen: (id: string) => void;
   /** The course order to show (1, 2, 3...), when a course is toggled on. */
   order: string[] | null;
   highlight: Set<string> | null;
   overlay: (controls: {zoom: (by: number) => void; fit: () => void}) => ReactNode;
 }) {
-  const {data, update} = useStore();
+  const {data: full, update} = useStore();
+  const data = only ? mapWithOnly(full, only) : full;
+  const isEditable = onAddAt != null && onAddUnder != null;
   const {placed, width, height} = layout(data);
   const remove = (id: string) =>
     update(d => {
@@ -196,7 +205,7 @@ export function MapCanvas({
     if (l && l.id === e.pointerId) {
       link.current = null;
       setLinking(null);
-      if (!l.moved) onAddUnder(l.from);
+      if (!l.moved) onAddUnder?.(l.from);
       else {
         const to = nodeAt(toMap(e.clientX, e.clientY));
         if (to && canLink(l.from, to))
@@ -253,10 +262,10 @@ export function MapCanvas({
           height="100%"
           fill="url(#map-dots)"
           className="map-bg"
-          onPointerMove={e => setGhost(pointers.current.size === 0 ? toMap(e.clientX, e.clientY) : null)}
+          onPointerMove={e => isEditable && setGhost(pointers.current.size === 0 ? toMap(e.clientX, e.clientY) : null)}
           onPointerLeave={() => setGhost(null)}
           onClick={e => {
-            if (drag.current?.moved) return;
+            if (drag.current?.moved || !onAddAt) return;
             const at = toMap(e.clientX, e.clientY);
             onAddAt({x: Math.round(at.x - W / 2), y: Math.round(at.y - H / 2)});
           }}
@@ -298,10 +307,10 @@ export function MapCanvas({
             return (
               <g
                 key={p.node.id}
-                className={`map-node ${isTarget ? 'map-node-target' : ''} ${lit}`}
+                className={`map-node ${isTarget ? 'map-node-target' : ''} ${learned?.has(p.node.id) ? 'map-node-learned' : ''} ${lit}`}
                 role="button"
                 tabIndex={0}
-                aria-label={`Open ${p.node.title}`}
+                aria-label={`Open ${p.node.title}${learned?.has(p.node.id) ? ', learned' : ''}`}
                 onClick={open(() => onOpen(p.node.id))}
                 onPointerEnter={() => setGhost(null)}
                 onKeyDown={keys(() => onOpen(p.node.id))}
@@ -317,7 +326,13 @@ export function MapCanvas({
                       <title>{t.label}</title>
                     </circle>
                   ))}
-                {!p.node.lessonId && p.node.id !== data.map.rootId && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
+                {learned?.has(p.node.id) && (
+                  <g className="map-learned-tick" aria-hidden="true">
+                    <circle cx={p.x + W - 12} cy={p.y + 12} r={8} />
+                    <path d={`M${p.x + W - 16} ${p.y + 12} l3 3 l5 -6`} />
+                  </g>
+                )}
+                {isEditable && !p.node.lessonId && p.node.id !== data.map.rootId && <circle cx={p.x + W - 11} cy={p.y + 11} r={4} className="map-dot" />}
                 {order?.includes(p.node.id) && (
                   <g className="map-order">
                     <circle cx={p.x} cy={p.y} r={12} />
@@ -327,8 +342,8 @@ export function MapCanvas({
                   </g>
                 )}
                 {/* Hover a node: a plus below it adds an easier concept underneath. */}
-                <rect x={p.x} y={p.y + H} width={W} height={28} className="map-hover-pad" />
-                <g
+                {isEditable && <rect x={p.x} y={p.y + H} width={W} height={28} className="map-hover-pad" />}
+                {isEditable && <g
                   className="map-add"
                   role="button"
                   tabIndex={0}
@@ -343,15 +358,15 @@ export function MapCanvas({
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       e.stopPropagation();
-                      onAddUnder(p.node.id);
+                      onAddUnder?.(p.node.id);
                     }
                   }}
                 >
                   <circle cx={p.x + W / 2} cy={p.y + H + 14} r={11} />
                   <path d={`M${p.x + W / 2 - 5} ${p.y + H + 14} h10 M${p.x + W / 2} ${p.y + H + 9} v10`} />
-                </g>
+                </g>}
                 {/* Hover a node: an X in its top-right corner deletes it (never the top of the map). */}
-                {p.node.id !== data.map.rootId && (
+                {isEditable && p.node.id !== data.map.rootId && (
                   <g
                     className="map-add map-remove"
                     role="button"

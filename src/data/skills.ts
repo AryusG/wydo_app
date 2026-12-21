@@ -1,3 +1,4 @@
+import {findLesson} from './access';
 import type {AppData, Feel, MapNode, Student, TechniqueTag} from './types';
 
 /**
@@ -99,4 +100,28 @@ export function builtFrom(data: AppData, node: Skill): TechniqueTag[] {
 /** Every lesson that teaches a node. */
 export function lessonIdsOf(node: Skill): string[] {
   return node.lessonIds?.length ? node.lessonIds : node.lessonId ? [node.lessonId] : [];
+}
+
+/** Every course that teaches a node, through any of its lessons. */
+export function coursesOfNode(data: AppData, n: Skill): string[] {
+  return [...new Set(lessonIdsOf(n).map(id => findLesson(data.courses, id)?.course.id).filter((c): c is string => c != null))];
+}
+
+/**
+ * The map with only some nodes on it. A hidden node's links pass through to
+ * the shown nodes under it, so the map stays joined up. The top node always stays.
+ */
+export function mapWithOnly(data: AppData, keep: Set<string>): AppData {
+  const shown = new Set([...keep, data.map.rootId]);
+  const reach = (id: string, seen = new Set<string>()): string[] => {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    if (shown.has(id)) return [id];
+    const n = nodeById(data, id);
+    return n ? n.easierIds.flatMap(e => reach(e, seen)) : [];
+  };
+  const nodes = data.map.nodes
+    .filter(n => shown.has(n.id))
+    .map(n => ({...n, easierIds: [...new Set(n.easierIds.flatMap(e => reach(e)))]}));
+  return {...data, map: {...data.map, nodes}};
 }

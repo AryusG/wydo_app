@@ -12,7 +12,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {ToggleButton} from '@astryxdesign/core/ToggleButton';
 import {CoursesPage} from './CoursesPage';
 import {findLesson, lessonsOf} from '../data/access';
-import {easierOf, lessonIdsOf, nodeById} from '../data/skills';
+import {coursesOfNode, easierOf, lessonIdsOf, nodeById} from '../data/skills';
 import {newId, useStore} from '../data/store';
 import type {AppData, Lesson, MapNode} from '../data/types';
 import {MapCanvas} from './MapGraph';
@@ -36,10 +36,7 @@ function allLessons(data: AppData): {value: string; label: string}[] {
   return out;
 }
 
-/** Every course that teaches a node, through any of its lessons. */
-export function coursesOfNode(data: AppData, n: MapNode): string[] {
-  return [...new Set(lessonIdsOf(n).map(id => findLesson(data.courses, id)?.course.id).filter((c): c is string => c != null))];
-}
+
 
 /**
  * The Learning Map: the outcome at the top, the steps to it in order, and

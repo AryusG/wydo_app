@@ -1,16 +1,21 @@
-import {useState, type ReactNode} from 'react';
+import {useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
 import {ClickableCard} from '@astryxdesign/core/ClickableCard';
 import {Heading} from '@astryxdesign/core/Heading';
 import {Icon} from '@astryxdesign/core/Icon';
-import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
+import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
-import {Token} from '@astryxdesign/core/Token';
 import {firstName} from '../data/access';
-import {currentPlan, easierOf, isLearned, isStep, lastTry, learnable, learnedCount, nodeById, stepOf, stepsOf, suggestPlan, tagsOf, type Skill} from '../data/skills';
-import {NodePreview, TagRow} from '../shared/NodePreview';
+import {currentPlan, isLearned, isStep, lastTry, learnable, learnedCount, nodeById, stepOf, stepsOf, suggestPlan, coursesOfNode, type Skill} from '../data/skills';
+import {NodePreview} from '../shared/NodePreview';
+import {MapCanvas} from '../teacher/MapGraph';
+import {FitIcon, MinusIcon, PlusIcon} from '../shared/icons';
+import {IconButton} from '@astryxdesign/core/IconButton';
+import {Layout, LayoutHeader} from '@astryxdesign/core/Layout';
+import {usePreviewBar} from './previewBar';
+import {visibleCourses} from '../data/access';
 import {useStore} from '../data/store';
 import type {Feel, Student} from '../data/types';
 import {Confetti} from '../guide/Confetti';
@@ -228,80 +233,70 @@ export function InterviewScreen({student, onClose, onStart}: {student: Student; 
  */
 export function MapScreen({student, onClose, onLearn}: {student: Student; onClose: () => void; onLearn: (lessonId: string) => void}) {
   const {data} = useStore();
+  const previewBar = usePreviewBar();
   const [previewId, setPreviewId] = useState<string | null>(null);
   const preview = previewId ? data.map.nodes.find(n => n.id === previewId) : undefined;
-  const plan = new Set(currentPlan(data, student));
-  const node = (s: Skill, isPart: boolean) => {
-    const learned = isLearned(student, s);
-    const tags = tagsOf(data, s);
-    return (
-      <ClickableCard label={`See ${s.title}`} variant="muted" padding={3} className="stage-open" onClick={() => setPreviewId(s.id)}>
-        <HStack gap={3} vAlign="center">
-          <Center width={isPart ? 32 : 26} height={isPart ? 32 : 26} className={learned ? 'knowledge-node knowledge-node-done' : 'knowledge-node'}>
-            {learned && <Icon icon="check" size="sm" color="inherit" />}
-          </Center>
-          <StackItem size="fill">
-            <VStack gap={1}>
-              <Text weight={isPart ? 'semibold' : 'normal'}>{s.title}</Text>
-              <TagRow tags={tags} />
-            </VStack>
-          </StackItem>
-          {plan.has(s.id) && <Token label="In your plan" size="sm" />}
-        </HStack>
-      </ClickableCard>
-    );
-  };
-  // Each step, then what's underneath it. A concept shared by two steps shows under both.
-  const branch = (s: Skill, isPart: boolean, seen: Set<string>): ReactNode => {
-    const kids = easierOf(data, s).filter(k => !seen.has(k.id));
-    const next = new Set([...seen, s.id]);
-    return (
-      <VStack key={s.id} gap={2}>
-        {node(s, isPart)}
-        {kids.length > 0 && <VStack gap={2} className="knowledge-branch">{kids.map(k => branch(k, false, next))}</VStack>}
-      </VStack>
-    );
-  };
+  // Only what the student's own courses teach. Everything else on the map stays hidden.
+  const mine = new Set(visibleCourses(data, student).map(c => c.id));
+  const only = new Set(data.map.nodes.filter(n => coursesOfNode(data, n).some(c => mine.has(c))).map(n => n.id));
+  const learned = new Set(data.map.nodes.filter(n => only.has(n.id) && isLearned(student, n)).map(n => n.id));
   return (
-    <FocusScreen screenKey="map" direction="up" onClose={onClose}>
-      <VStack gap={6} paddingBlockStart={2}>
-        <VStack gap={1}>
-          <Text color="secondary">Map</Text>
-          <Heading level={1}>Everything you'll learn</Heading>
-          <Text color="secondary">Not in order. The guide picks what you need next from how your last try went.</Text>
+    <Layout
+      header={
+        <VStack>
+          {previewBar}
+          <LayoutHeader padding={4}>
+            <HStack gap={3} vAlign="center">
+              <IconButton variant="ghost" label="Close" icon={<Icon icon="close" />} onClick={onClose} />
+              <VStack gap={0}>
+                <Text weight="semibold">Everything you'll learn</Text>
+                <Text type="supporting" color="secondary">
+                  {learned.size} of {only.size} learned. Not in order: the guide picks what you need next.
+                </Text>
+              </VStack>
+            </HStack>
+          </LayoutHeader>
         </VStack>
-        <HStack gap={3} vAlign="center">
-          <Center width={44} height={44} className="journey-node journey-node-outcome">
-            <Icon icon={FlagIcon} color="inherit" />
-          </Center>
-          <VStack gap={0}>
-            <Text weight="semibold">{data.outcome.title}</Text>
-            <Text type="supporting" color="secondary">{learnedCount(data, student)} of {learnable(data).length} learned</Text>
-          </VStack>
-        </HStack>
-        <VStack gap={4} className="knowledge-branch">
-          {stepsOf(data).map(step => branch(step, true, new Set()))}
-        </VStack>
-      </VStack>
-      <NodePreview
-        node={preview}
-        onClose={() => setPreviewId(null)}
-        actions={
-          preview?.lessonId ? (
-            <Button
-              variant="primary"
-              label={preview && isLearned(student, preview) ? 'Do it again' : 'Start the lesson'}
-              onClick={() => {
-                const id = preview.lessonId!;
-                setPreviewId(null);
-                onLearn(id);
-              }}
-            />
-          ) : (
-            <Text type="supporting" color="secondary">Your teacher hasn't added the lesson yet.</Text>
-          )
-        }
-      />
-    </FocusScreen>
+      }
+      content={
+        <Stack className="map-stage student-map">
+          <MapCanvas
+            onOpen={setPreviewId}
+            order={null}
+            highlight={null}
+            only={only}
+            learned={learned}
+            overlay={({zoom, fit}) => (
+              <Card padding={1} elevation="med" className="map-panel map-panel-zoom">
+                <VStack gap={1}>
+                  <IconButton variant="ghost" label="Zoom in" icon={<PlusIcon />} onClick={() => zoom(1.25)} />
+                  <IconButton variant="ghost" label="Zoom out" icon={<MinusIcon />} onClick={() => zoom(0.8)} />
+                  <IconButton variant="ghost" label="Fit the whole map" icon={<FitIcon />} onClick={fit} />
+                </VStack>
+              </Card>
+            )}
+          />
+          <NodePreview
+            node={preview}
+            onClose={() => setPreviewId(null)}
+            actions={
+              preview?.lessonId ? (
+                <Button
+                  variant="primary"
+                  label={isLearned(student, preview) ? 'Do it again' : 'Start the lesson'}
+                  onClick={() => {
+                    const id = preview.lessonId!;
+                    setPreviewId(null);
+                    onLearn(id);
+                  }}
+                />
+              ) : (
+                <Text type="supporting" color="secondary">This is the piece you're building up to.</Text>
+              )
+            }
+          />
+        </Stack>
+      }
+    />
   );
 }

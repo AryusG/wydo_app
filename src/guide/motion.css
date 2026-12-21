@@ -300,3 +300,10 @@
 
 /* Frog mirror: the student's frog on a soft stage, copying them like a mirror. */
 .frog-mirror { width: 100%; max-height: 360px; border-radius: var(--radius-lg); background: var(--color-background-surface); }
+
+/* Student map: learned nodes get a soft accent fill and a tick. */
+.map-node-learned rect { fill: var(--color-accent-muted); }
+.map-learned-tick circle { fill: var(--color-accent); stroke: none; }
+.map-learned-tick path { stroke: var(--color-on-accent); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* The student's map fills the screen under its header. */
+.student-map { height: 100%; min-height: 320px; }
