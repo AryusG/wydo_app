@@ -23,6 +23,7 @@
 
 /* Custom code blocks */
 .wydo-embed { display: block; width: 100%; border: 0; border-radius: inherit; background: white; }
+.wydo-email-preview { height: min(80vh, 44rem); }
 .wydo-code textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }
 .wydo-prose ul, .wydo-editable ul { list-style: disc; }
 .wydo-prose ol, .wydo-editable ol { list-style: decimal; }

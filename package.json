@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "sync:emails": "cp src/notifications/templates.ts supabase/functions/send-emails/templates.ts",
     "preview": "vite preview",
     "deploy": "wrangler deploy"
   },
