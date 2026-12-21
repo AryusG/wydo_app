@@ -6,3 +6,6 @@ dist/
 !.env.example
 
 !.env.production
+e2e-screens/
+e2e-report/
+test-results/
