@@ -7,6 +7,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {Text} from '@astryxdesign/core/Text';
+import {Button} from '@astryxdesign/core/Button';
 import {Logo} from '../shared/Logo';
 import {Nova} from '../guide/Nova';
 import {firstName, lookOf} from '../data/access';
@@ -34,7 +35,7 @@ type TabId = 'today' | 'classroom' | 'calendar' | 'community' | 'alerts';
  * unlock moment when a stage opens, then a lesson in focus, and only then the
  * tabs, which themselves appear only once there is something behind them.
  */
-export function StudentApp({studentId, isPreview}: {studentId: string; isPreview: boolean}) {
+export function StudentApp({studentId, isPreview, onSignOut}: {studentId: string; isPreview: boolean; onSignOut?: () => void}) {
   const {data, update, updateStudent} = useStore();
   const previewBar = usePreviewBar();
   const [tab, setTab] = useState<TabId>('today');
@@ -134,6 +135,11 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
         </Stack>
       )}
       {current === 'alerts' && <NotificationsTab student={student} onGo={target => (target === 'journey' ? setIsJourneyOpen(true) : setTab(target))} />}
+      {current === 'alerts' && onSignOut && !isWide && (
+        <HStack paddingBlockStart={8} hAlign="center">
+          <Button variant="ghost" label="Sign out" onClick={onSignOut} />
+        </HStack>
+      )}
     </Stack>
   );
 
@@ -161,6 +167,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
               <HStack gap={2} vAlign="center">
                 <Nova look={lookOf(student)} isHeadOnly isStill size={36} />
                 <Text weight="semibold">{firstName(student.name)}</Text>
+                {onSignOut && <Button size="sm" variant="ghost" label="Sign out" onClick={onSignOut} />}
               </HStack>
             }
           />

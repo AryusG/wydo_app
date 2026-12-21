@@ -40,10 +40,24 @@ type Store = {
 
 const StoreContext = createContext<Store | null>(null);
 
-export function StoreProvider({children}: {children: ReactNode}) {
-  const [data, setData] = useState<AppData>(load);
+/**
+ * Where the data lives. Without props: this browser (the demo). With
+ * initial and onChange: the caller loads it (from Supabase) and is told
+ * about every change, with the version before it, to save what changed.
+ */
+type Persistence = {initial: AppData; onChange: (prev: AppData, next: AppData) => void};
 
-  useEffect(() => save(data), [data]);
+export function StoreProvider({children, persistence}: {children: ReactNode; persistence?: Persistence}) {
+  const [data, setData] = useState<AppData>(() => persistence?.initial ?? load());
+  const [saved, setSaved] = useState<AppData>(data);
+  const onChange = persistence?.onChange;
+
+  useEffect(() => {
+    if (data === saved) return;
+    if (onChange) onChange(saved, data);
+    else save(data);
+    setSaved(data);
+  }, [data, saved, onChange]);
 
   const update = useCallback((recipe: (draft: AppData) => void) => {
     setData(prev => {

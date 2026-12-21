@@ -1,3 +1,4 @@
+import {useAuth} from '../auth/session';
 import {useState} from 'react';
 import {Avatar} from '@astryxdesign/core/Avatar';
 import {Button} from '@astryxdesign/core/Button';
@@ -19,6 +20,7 @@ import {certificatesOf} from '../data/record';
 
 export function StudentsPage({onPreview}: {onPreview: (studentId: string) => void}) {
   const {data, update, reset} = useStore();
+  const auth = useAuth();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const matches = data.students.filter(student => {
@@ -121,9 +123,11 @@ export function StudentsPage({onPreview}: {onPreview: (studentId: string) => voi
         </HStack>
       </VStack>
 
-      <HStack>
-        <Button size="sm" variant="ghost" label="Reset demo data" onClick={reset} />
-      </HStack>
+      {auth.mode === 'demo' && (
+        <HStack>
+          <Button size="sm" variant="ghost" label="Reset demo data" onClick={reset} />
+        </HStack>
+      )}
 
       <Dialog isOpen={cohortId != null} onOpenChange={open => !open && setCohortId(null)} width={480} padding={5}>
         {cohortId && (

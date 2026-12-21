@@ -12,11 +12,12 @@ import {AdminPage} from './admin/AdminPage';
 import {Dashboard} from './admin/Dashboard';
 import {StudentsPage} from './StudentsPage';
 import {MapPage} from './MapPage';
+import {SettingsPage} from './SettingsPage';
 
-type PageId = 'dashboard' | 'students' | 'map' | 'stages' | 'calendar' | 'community' | 'admin';
+type PageId = 'dashboard' | 'students' | 'map' | 'stages' | 'calendar' | 'community' | 'admin' | 'settings';
 
 /**
- * Four tabs, Learning Map second. Related pages share a tab and switch with a
+ * Five tabs, Learning Map second. Related pages share a tab and switch with a
  * small control at the top: Students holds Sales, Community holds Calendar.
  */
 const groups: {label: string; pages: {id: PageId; label: string}[]}[] = [
@@ -24,6 +25,7 @@ const groups: {label: string; pages: {id: PageId; label: string}[]}[] = [
   {label: 'Learning Map', pages: [{id: 'map', label: 'Learning Map'}]},
   {label: 'Students', pages: [{id: 'students', label: 'Students'}, {id: 'admin', label: 'Sales'}]},
   {label: 'Community', pages: [{id: 'community', label: 'Feed'}, {id: 'calendar', label: 'Calendar'}]},
+  {label: 'Settings', pages: [{id: 'settings', label: 'Settings'}]},
 ];
 const groupOf = (page: PageId) => groups.find(g => g.pages.some(p => p.id === page)) ?? groups[0];
 
@@ -63,6 +65,7 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
               {page === 'stages' && <StagesPage />}
               {page === 'calendar' && <CalendarPage />}
               {page === 'admin' && <AdminPage />}
+              {page === 'settings' && <SettingsPage />}
               {page === 'community' && <CommunityBoard viewerId="teacher" cohort="all" />}
               </VStack>
             </LayoutContent>
