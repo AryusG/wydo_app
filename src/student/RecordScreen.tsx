@@ -10,6 +10,7 @@ import {Confetti} from '../guide/Confetti';
 import {Guide} from '../guide/Guide';
 import {voice} from '../guide/voice';
 import {CertificateList, PrintableCertificate, Transcript} from '../shared/Record';
+import {MyRecordings} from '../shared/Recordings';
 import {FocusScreen} from './FocusScreen';
 
 /** The student's record: their certificates, then everything they've finished, stage by stage. */
@@ -31,6 +32,10 @@ export function RecordScreen({student, onClose}: {student: Student; onClose: () 
           ) : (
             <Text color="secondary">Reach the outcome and your certificate lands here.</Text>
           )}
+        </VStack>
+        <VStack gap={3}>
+          <Heading level={2}>Recordings</Heading>
+          <MyRecordings student={student} emptyText="Takes you send your teacher show up here, with their notes." />
         </VStack>
         <VStack gap={3}>
           <Heading level={2}>Progress</Heading>

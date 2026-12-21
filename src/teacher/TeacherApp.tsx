@@ -12,17 +12,18 @@ import {AdminPage} from './admin/AdminPage';
 import {Dashboard} from './admin/Dashboard';
 import {StudentsPage} from './StudentsPage';
 import {MapPage} from './MapPage';
+import {RecordingsPage} from './RecordingsPage';
 
-type PageId = 'dashboard' | 'students' | 'map' | 'stages' | 'calendar' | 'community' | 'admin';
+type PageId = 'dashboard' | 'students' | 'recordings' | 'map' | 'stages' | 'calendar' | 'community' | 'admin';
 
 /**
  * Four tabs, Learning Map second. Related pages share a tab and switch with a
- * small control at the top: Students holds Sales, Community holds Calendar.
+ * small control at the top: Students holds Recordings and Sales, Community holds Calendar.
  */
 const groups: {label: string; pages: {id: PageId; label: string}[]}[] = [
   {label: 'Dashboard', pages: [{id: 'dashboard', label: 'Dashboard'}]},
   {label: 'Learning Map', pages: [{id: 'map', label: 'Learning Map'}]},
-  {label: 'Students', pages: [{id: 'students', label: 'Students'}, {id: 'admin', label: 'Sales'}]},
+  {label: 'Students', pages: [{id: 'students', label: 'Students'}, {id: 'recordings', label: 'Recordings'}, {id: 'admin', label: 'Sales'}]},
   {label: 'Community', pages: [{id: 'community', label: 'Feed'}, {id: 'calendar', label: 'Calendar'}]},
 ];
 const groupOf = (page: PageId) => groups.find(g => g.pages.some(p => p.id === page)) ?? groups[0];
@@ -60,6 +61,7 @@ export function TeacherApp({modeSwitch, onPreview}: {modeSwitch: ReactNode; onPr
               )}
               {page === 'dashboard' && <Dashboard />}
               {page === 'students' && <StudentsPage onPreview={onPreview} />}
+              {page === 'recordings' && <RecordingsPage />}
               {page === 'stages' && <StagesPage />}
               {page === 'calendar' && <CalendarPage />}
               {page === 'admin' && <AdminPage />}

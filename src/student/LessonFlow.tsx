@@ -19,6 +19,7 @@ import {Confetti} from '../guide/Confetti';
 import {Guide} from '../guide/Guide';
 import {pick, voice} from '../guide/voice';
 import {LessonView} from '../shared/LessonView';
+import {useRecordings} from '../data/RecordingsProvider';
 import {checksIn} from '../shared/Blocks';
 import {hasPlayableEnd} from '../shared/VideoPlayer';
 import {plainText} from '../shared/richText';
@@ -33,6 +34,7 @@ type Phase = 'lesson' | 'reflect' | 'nailed' | 'lost' | 'done';
  */
 export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Student; lessonId: string; isPreview: boolean; onExit: () => void}) {
   const {data, completeLesson, updateStudent} = useStore();
+  const {list: recordings} = useRecordings();
   const [trail, setTrail] = useState<string[]>([lessonId]);
   const [cameBack, setCameBack] = useState(false);
   const [direction, setDirection] = useState<'forward' | 'back' | 'up'>('forward');
@@ -225,6 +227,8 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
   const mustWatch = !isSubTopic && !wasDone && !!lesson.videoUrl && hasPlayableEnd(lesson.videoUrl) && !hasWatched;
   const checks = checksIn(lesson.blocks);
   const mustPass = !isSubTopic && !wasDone && checks.some(id => !passedChecks.includes(id));
+  // A recording check is passed by the teacher, later. Say so instead of "pass the check".
+  const isWaitingOnTeacher = mustPass && checks.filter(id => !passedChecks.includes(id)).every(id => recordings.some(r => r.studentId === student.id && r.blockId === id && r.status === 'waiting'));
   const guideLine = isSubTopic ? voice.subTopic : cameBack ? voice.backUp : null;
 
   return (
@@ -234,7 +238,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
       progress={isSubTopic || index < 0 ? undefined : (index + (wasDone ? 1 : 0.5)) / Math.max(courseLessons.length, 1)}
       onClose={isSubTopic ? undefined : onExit}
       onBack={isSubTopic ? goUp : undefined}
-      primaryLabel={isSubTopic ? `Back to ${parent?.title || 'lesson'}` : mustWatch ? 'Watch to continue' : mustPass ? 'Pass the check to continue' : wasDone ? 'Back' : 'Continue'}
+      primaryLabel={isSubTopic ? `Back to ${parent?.title || 'lesson'}` : mustWatch ? 'Watch to continue' : mustPass ? (isWaitingOnTeacher ? 'Waiting for your teacher' : 'Pass the check to continue') : wasDone ? 'Back' : 'Continue'}
       isPrimaryDisabled={mustWatch || mustPass}
       onPrimary={() => {
         if (isSubTopic) {
@@ -252,7 +256,7 @@ export function LessonFlow({student, lessonId, isPreview, onExit}: {student: Stu
       <VStack gap={6} paddingBlockStart={2}>
         {!isSubTopic && <LessonPresence lessonId={lesson.id} student={student} />}
         {guideLine && <Guide mood={isSubTopic ? 'believe' : 'wave'} line={guideLine} />}
-        <LessonView course={course} lesson={lesson} parent={parent} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} />
+        <LessonView course={course} lesson={lesson} parent={parent} onEnded={() => setWatched(w => [...w, lesson.id])} onPassed={setPassedChecks} student={student} />
       </VStack>
       {deeperSheet}
     </FocusScreen>

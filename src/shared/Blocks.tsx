@@ -15,7 +15,8 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {SelectableCard} from '@astryxdesign/core/SelectableCard';
 import {SelectableCardGroup} from '@astryxdesign/core/SelectableCardGroup';
 import {newId} from '../data/store';
-import type {Block, EmbedBlock, QuizBlock, ShiftBlock} from '../data/types';
+import type {Block, EmbedBlock, QuizBlock, RecordBlock, ShiftBlock} from '../data/types';
+import {RecordBlockView, SendRecording, type LessonWho} from './Recordings';
 import {ShiftCheck, midiOf} from './ShiftCheck';
 import {PlusIcon} from './icons';
 
@@ -23,7 +24,8 @@ import {PlusIcon} from './icons';
 export const checksIn = (blocks: Block[] = []) => blocks.filter(b => b.type === 'quiz' || b.isCheck).map(b => b.id);
 
 /** The student side: each block in order. Reports which checks have been passed. */
-export function BlocksView({blocks = [], onPassed}: {blocks?: Block[]; onPassed?: (ids: string[]) => void}) {
+/** `who`: the student doing the lesson, so recordings go out as them. Missing in the admin's own preview. */
+export function BlocksView({blocks = [], onPassed, who}: {blocks?: Block[]; onPassed?: (ids: string[]) => void; who?: LessonWho}) {
   const [, setPassed] = useState<string[]>([]);
   const pass = (id: string) =>
     setPassed(prev => {
@@ -39,7 +41,9 @@ export function BlocksView({blocks = [], onPassed}: {blocks?: Block[]; onPassed?
         b.type === 'quiz' ? (
           <Quiz key={b.id} block={b} onPass={() => pass(b.id)} />
         ) : b.type === 'shift' ? (
-          <ShiftCheck key={b.id} block={b} onPass={() => pass(b.id)} />
+          <ShiftCheck key={b.id} block={b} onPass={() => pass(b.id)} renderSend={take => <SendRecording who={who} blockId={b.id} title={b.title || 'Shift check'} file={take} />} />
+        ) : b.type === 'record' ? (
+          <RecordBlockView key={b.id} block={b} who={who} onPass={() => pass(b.id)} />
         ) : (
           <Embed key={b.id} block={b} onDone={() => pass(b.id)} />
         ),
@@ -145,7 +149,9 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
         ? {id: newId('b'), type, question: '', options: ['', ''], answer: 0, explain: ''}
         : type === 'shift'
           ? {id: newId('b'), type, title: 'Shift and name it', from: 'first position', to: 'fourth position', note: 'D4', say: 'fourth position', tolerance: 30, isCheck: true, isRecording: true}
-          : {id: newId('b'), type, title: 'Try it', html: STARTER, height: 240, isCheck: false},
+          : type === 'record'
+            ? {id: newId('b'), type, title: 'Send me a recording', prompt: '', isCheck: true}
+            : {id: newId('b'), type, title: 'Try it', html: STARTER, height: 240, isCheck: false},
     ]);
 
   return (
@@ -154,7 +160,7 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
         <Card key={b.id} variant="muted" padding={4}>
           <VStack gap={3}>
             <HStack hAlign="between" vAlign="center">
-              <Text type="supporting" weight="semibold" color="accent">{b.type === 'quiz' ? 'Quiz' : b.type === 'shift' ? 'Shift check' : 'Interactive code'}</Text>
+              <Text type="supporting" weight="semibold" color="accent">{b.type === 'quiz' ? 'Quiz' : b.type === 'shift' ? 'Shift check' : b.type === 'record' ? 'Recording' : 'Interactive code'}</Text>
               <MoreMenu
                 label="Block options"
                 size="sm"
@@ -171,6 +177,8 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
               <QuizEditor block={b} onChange={patch => set(b.id, patch)} />
             ) : b.type === 'shift' ? (
               <ShiftEditor block={b} onChange={patch => set(b.id, patch)} />
+            ) : b.type === 'record' ? (
+              <RecordEditor block={b} onChange={patch => set(b.id, patch)} />
             ) : (
               <EmbedEditor block={b} onChange={patch => set(b.id, patch)} />
             )}
@@ -181,6 +189,7 @@ export function BlocksEditor({blocks, onChange}: {blocks: Block[]; onChange: (bl
         <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Quiz" onClick={() => add('quiz')} />
         <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Interactive code" onClick={() => add('embed')} />
         <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Shift check" onClick={() => add('shift')} />
+        <Button variant="ghost" size="sm" icon={<Icon icon={PlusIcon} />} label="Recording" onClick={() => add('record')} />
       </HStack>
     </VStack>
   );
@@ -291,6 +300,21 @@ function ShiftEditor({block, onChange}: {block: ShiftBlock; onChange: (patch: Pa
         <Switch label="Record the camera for me to review" value={block.isRecording} onChange={isRecording => onChange({isRecording})} />
         <Switch label="Must pass to complete the lesson" value={block.isCheck} onChange={isCheck => onChange({isCheck})} />
       </HStack>
+    </VStack>
+  );
+}
+
+function RecordEditor({block, onChange}: {block: RecordBlock; onChange: (patch: Partial<RecordBlock>) => void}) {
+  return (
+    <VStack gap={3}>
+      <TextInput label="Title" value={block.title} onChange={title => onChange({title})} />
+      <TextArea label="What to record" description="Such as: play bars 1 to 8 at 60 bpm, bow hand in view." value={block.prompt} onChange={prompt => onChange({prompt})} rows={3} />
+      <Switch
+        label="I must pass it to complete the lesson"
+        description="The student films a take and sends it. It lands in Students > Recordings for you to pass or send back."
+        value={block.isCheck}
+        onChange={isCheck => onChange({isCheck})}
+      />
     </VStack>
   );
 }

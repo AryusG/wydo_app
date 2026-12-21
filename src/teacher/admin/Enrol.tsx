@@ -14,6 +14,7 @@ import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {StatusDot} from '@astryxdesign/core/StatusDot';
 import {DottedCircleIcon} from '../../shared/icons';
 import {Step, Stepper} from '@astryxdesign/core/Stepper';
+import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {newId, useStore} from '../../data/store';
@@ -33,6 +34,7 @@ type Form = {
   parentName: string;
   parentEmail: string;
   parentPhone: string;
+  parentConsent: boolean;
   cohortId: string | null;
   planId: string | null;
   method: Enrolment['method'] | null;
@@ -42,7 +44,7 @@ const steps = ['Student', 'Parent', 'Plan', 'Payment'];
 const thisYear = new Date().getFullYear();
 const here = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London';
 const blank = (cohortId: string | null): Form => ({
-  name: '', email: '', birthYear: '', timezone: here, parentName: '', parentEmail: '', parentPhone: '',
+  name: '', email: '', birthYear: '', timezone: here, parentName: '', parentEmail: '', parentPhone: '', parentConsent: false,
   cohortId, planId: null, method: null,
 });
 const isEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
@@ -88,6 +90,7 @@ export function Enrol() {
         parent: form.parentName || form.parentEmail || form.parentPhone
           ? {name: form.parentName.trim(), email: form.parentEmail.trim(), phone: form.parentPhone.trim()}
           : undefined,
+        parentConsent: isMinor && form.parentConsent ? true : undefined,
       });
       draftSales(draft).enrolments.push({
         id: newId('en'), studentId, planId: plan.id, method: form.method!, status: isPaid ? 'paid' : 'waiting',
@@ -212,6 +215,14 @@ export function Enrol() {
                   <TextInput label="Parent's phone" type="tel" inputMode="tel" isOptional value={form.parentPhone} onChange={v => set({parentPhone: v})} onEnter={next} />
                 </StackItem>
               </HStack>
+              {isMinor && (
+                <Switch
+                  label="Parent agrees to class sharing"
+                  description="Ask the parent. Yes lets the student share passed recordings with their class only, never the whole school. You can change it later."
+                  value={form.parentConsent}
+                  onChange={parentConsent => set({parentConsent})}
+                />
+              )}
             </>
           )}
 

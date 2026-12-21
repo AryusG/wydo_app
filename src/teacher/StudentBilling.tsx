@@ -8,6 +8,7 @@ import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
 import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {StatusDot} from '@astryxdesign/core/StatusDot';
+import {Switch} from '@astryxdesign/core/Switch';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {findStudent} from '../data/access';
@@ -240,12 +241,13 @@ export function StudentBilling({studentId}: {studentId: string}) {
   );
 }
 
-type Contact = {email: string; birthYear: string; timezone: string; parentName: string; parentEmail: string; parentPhone: string};
+type Contact = {email: string; birthYear: string; timezone: string; parentName: string; parentEmail: string; parentPhone: string; parentConsent: boolean};
 
 function contactOf(s: Student): Contact {
   return {
     email: s.email ?? '', birthYear: s.birthYear ? String(s.birthYear) : '', timezone: s.timezone ?? 'Europe/London',
     parentName: s.parent?.name ?? '', parentEmail: s.parent?.email ?? '', parentPhone: s.parent?.phone ?? '',
+    parentConsent: s.parentConsent === true,
   };
 }
 
@@ -288,6 +290,14 @@ export function StudentContact({studentId}: {studentId: string}) {
           <TextInput label="Phone" value={form.parentPhone} onChange={v => set({parentPhone: v})} />
         </StackItem>
       </HStack>
+      {age != null && age < 18 && (
+        <Switch
+          label="Parent agrees to class sharing"
+          description="Lets them share passed recordings with their class (never the whole school). Without it, recordings stay between them and you."
+          value={form.parentConsent}
+          onChange={parentConsent => set({parentConsent})}
+        />
+      )}
       <HStack gap={2} hAlign="end" vAlign="center">
         {isSaved && <Text type="supporting" color="secondary">Saved</Text>}
         <Button
@@ -301,6 +311,7 @@ export function StudentContact({studentId}: {studentId: string}) {
               s.timezone = form.timezone;
               const p = {name: form.parentName.trim(), email: form.parentEmail.trim(), phone: form.parentPhone.trim()};
               s.parent = p.name || p.email || p.phone ? p : undefined;
+              s.parentConsent = form.parentConsent || undefined;
             });
             setIsSaved(true);
           }}
