@@ -16,6 +16,7 @@ import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {themes, defaultThemeSlug} from './astryx-themes';
 import {EXAMPLE_STUDENT_ID, findStudent, firstName} from './data/access';
 import {StoreProvider, useStore} from './data/store';
+import {RecordingsProvider} from './data/RecordingsProvider';
 import {StudentApp} from './student/StudentApp';
 import {PreviewBarContext} from './student/previewBar';
 import './guide/motion.css';
@@ -152,7 +153,9 @@ export default function App() {
   return (
     <Theme theme={themes[defaultThemeSlug]} mode="light">
       <StoreProvider>
-        <Root />
+        <RecordingsProvider>
+          <Root />
+        </RecordingsProvider>
       </StoreProvider>
     </Theme>
   );

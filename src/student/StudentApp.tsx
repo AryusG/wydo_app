@@ -12,6 +12,7 @@ import {Nova} from '../guide/Nova';
 import {firstName, lookOf} from '../data/access';
 import {findStudent, hasCommunity, visibleCourses} from '../data/access';
 import {useStore} from '../data/store';
+import {useRecordings} from '../data/RecordingsProvider';
 import {CommunityBoard} from '../shared/CommunityBoard';
 import {BellDotIcon, BellIcon, ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
 import {unreadCount} from '../data/notifications';
@@ -36,6 +37,7 @@ type TabId = 'today' | 'classroom' | 'calendar' | 'community' | 'alerts';
  */
 export function StudentApp({studentId, isPreview}: {studentId: string; isPreview: boolean}) {
   const {data, update, updateStudent} = useStore();
+  const {list: recordings} = useRecordings();
   const previewBar = usePreviewBar();
   const [tab, setTab] = useState<TabId>('today');
   const [lessonId, setLessonId] = useState<string | null>(null);
@@ -120,7 +122,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
     ...(canSeeCommunity ? [{id: 'community' as const, label: 'Community', icon: ChatIcon}] : []),
     {id: 'alerts', label: 'Notifications', icon: BellIcon},
   ];
-  const unread = unreadCount(data, student);
+  const unread = unreadCount(data, student, recordings);
   const current = tabs.some(t => t.id === tab) ? tab : 'today';
 
   const body = (
@@ -133,7 +135,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
           <CommunityBoard viewerId={student.id} cohort={student.cohortId} />
         </Stack>
       )}
-      {current === 'alerts' && <NotificationsTab student={student} onGo={target => (target === 'journey' ? setIsJourneyOpen(true) : setTab(target))} />}
+      {current === 'alerts' && <NotificationsTab student={student} onGo={target => (target === 'journey' ? setIsJourneyOpen(true) : target === 'record' ? setIsRecordOpen(true) : setTab(target))} />}
     </Stack>
   );
 

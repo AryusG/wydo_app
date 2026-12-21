@@ -8,6 +8,7 @@ import {VStack} from '@astryxdesign/core/Stack';
 import {Text} from '@astryxdesign/core/Text';
 import {lookOf} from '../data/access';
 import {noticesFor, type Notice} from '../data/notifications';
+import {useRecordings} from '../data/RecordingsProvider';
 import {useStore} from '../data/store';
 import type {Student} from '../data/types';
 import {Nova, guideLook} from '../guide/Nova';
@@ -17,7 +18,8 @@ import {timeAgo} from '../shared/format';
 export function NotificationsTab({student, onGo}: {student: Student; onGo: (target: Notice['target']) => void}) {
   const {data, updateStudent} = useStore();
   const [seenBefore] = useState(student.notificationsReadAt ?? 0);
-  const notices = noticesFor(data, student);
+  const {list: recordings} = useRecordings();
+  const notices = noticesFor(data, student, Date.now(), recordings);
 
   useEffect(() => {
     updateStudent(student.id, s => void (s.notificationsReadAt = Date.now()));

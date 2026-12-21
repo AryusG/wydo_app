@@ -56,7 +56,45 @@ export type ShiftBlock = {
   isRecording: boolean;
 };
 
-export type Block = QuizBlock | EmbedBlock | ShiftBlock;
+/**
+ * Send a recording: the student films a try (or picks a video) and sends it
+ * to the admin. As a check, the lesson waits until the admin passes it.
+ */
+export type RecordBlock = {
+  id: string;
+  type: 'record';
+  title: string;
+  /** What to record, such as "Play bars 1 to 8 at 60 bpm". */
+  prompt: string;
+  isCheck: boolean;
+};
+
+export type Block = QuizBlock | EmbedBlock | ShiftBlock | RecordBlock;
+
+export type RecordingStatus = 'waiting' | 'passed' | 'failed';
+
+/**
+ * A video a student sent for marking. The file itself is private: in the app
+ * it sits in the Supabase "recordings" bucket and is only opened through a
+ * link that expires. Shared with the student's class (their cohort) only
+ * once passed, and only if they choose to.
+ */
+export type Recording = {
+  id: string;
+  studentId: string;
+  lessonId: string;
+  blockId: string;
+  title: string;
+  /** recordings/<student id>/<id>.<ext> in Storage. Demo: a key in this browser's storage. */
+  path: string;
+  mimeType: string;
+  sizeBytes: number;
+  status: RecordingStatus;
+  adminNote: string;
+  reviewedAt: number | null;
+  isSharedWithClass: boolean;
+  createdAt: number;
+};
 
 /** A folder groups lessons inside a course, such as one week. */
 export type Folder = {
@@ -145,6 +183,8 @@ export type Student = {
   timezone?: string;
   /** Parent or guardian, for students under 18. */
   parent?: {name: string; email: string; phone: string};
+  /** Under 18s: a parent said their passed recordings may be shared with their class. */
+  parentConsent?: boolean;
 };
 
 /** How hard one part of the final level felt. */
@@ -318,4 +358,6 @@ export type AppData = {
   exampleStudent?: Student;
   spaces: Space[];
   posts: Post[];
+  /** Demo recordings (metadata). The videos sit in this browser's IndexedDB. With Supabase, the table and bucket. */
+  recordings?: Recording[];
 };

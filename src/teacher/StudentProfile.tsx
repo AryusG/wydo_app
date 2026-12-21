@@ -11,6 +11,7 @@ import {useStore} from '../data/store';
 import {AccessEditor} from './AccessEditor';
 import {StudentBilling, StudentContact} from './StudentBilling';
 import {StudentRecordPanel} from './admin/Records';
+import {RecordingsPage} from './RecordingsPage';
 
 export type ProfileTab = 'access' | 'progress' | 'billing' | 'contact';
 
@@ -38,7 +39,15 @@ export function StudentProfile({studentId, initialTab = 'access', onClose, onPre
             <Tab value="contact" label="Contact" />
           </TabList>
           {tab === 'access' && <AccessEditor key={student.id} studentId={student.id} onRemoved={onClose} />}
-          {tab === 'progress' && <StudentRecordPanel key={student.id} studentId={student.id} />}
+          {tab === 'progress' && (
+            <VStack gap={6}>
+              <StudentRecordPanel key={student.id} studentId={student.id} />
+              <VStack gap={3}>
+                <Heading level={3}>Recordings</Heading>
+                <RecordingsPage studentId={student.id} />
+              </VStack>
+            </VStack>
+          )}
           {tab === 'billing' && <StudentBilling key={student.id} studentId={student.id} />}
           {tab === 'contact' && <StudentContact key={student.id} studentId={student.id} />}
           {onPreview && (

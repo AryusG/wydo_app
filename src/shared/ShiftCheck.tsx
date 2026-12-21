@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Heading} from '@astryxdesign/core/Heading';
@@ -95,7 +95,8 @@ function speechRecognition(): (new () => Recognition) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => void}) {
+/** `renderSend` draws the send-to-teacher control for the finished take (kept out of here so the challenge page stays small). */
+export function ShiftCheck({block, onPass, renderSend}: {block: ShiftBlock; onPass: () => void; renderSend?: (take: Blob | null) => ReactNode}) {
   const target = midiOf(block.note);
   const [step, setStep] = useState<Step>('start');
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +106,7 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
   const [typed, setTyped] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [recording, setRecording] = useState<string | null>(null);
+  const [take, setTake] = useState<Blob | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -134,9 +136,13 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
       }
       if (block.isRecording && typeof MediaRecorder !== 'undefined') {
         chunks.current = [];
-        const r = new MediaRecorder(s);
+        const r = new MediaRecorder(s, {videoBitsPerSecond: 1_500_000});
         r.ondataavailable = e => e.data.size && chunks.current.push(e.data);
-        r.onstop = () => setRecording(URL.createObjectURL(new Blob(chunks.current, {type: r.mimeType})));
+        r.onstop = () => {
+          const blob = new Blob(chunks.current, {type: (r.mimeType || 'video/webm').split(';')[0]});
+          setTake(blob);
+          setRecording(URL.createObjectURL(blob));
+        };
         r.start();
         recorder.current = r;
       }
@@ -276,7 +282,7 @@ export function ShiftCheck({block, onPass}: {block: ShiftBlock; onPass: () => vo
             {recording && (
               <VStack gap={1}>
                 <video src={recording} controls playsInline className="shift-video" aria-label="Your recording" />
-                <Text type="supporting" color="secondary">Your recording for your teacher. In this demo it stays on this device.</Text>
+                {renderSend?.(take)}
               </VStack>
             )}
           </VStack>
