@@ -19,6 +19,7 @@ import {FlagIcon, MapIcon} from '../shared/icons';
 import {VideoPlayer} from '../shared/VideoPlayer';
 import {timeAgo} from '../shared/format';
 import {FocusScreen} from './FocusScreen';
+import {MissionCard} from './Missions';
 
 /**
  * Home, outcome first. The goal sits at the top with "Try the final level"
@@ -62,6 +63,8 @@ export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Studen
           <Button variant={isFresh ? 'primary' : 'secondary'} size="lg" width="100%" label={tried ? 'Try the final level again' : 'Try the final level'} onClick={onTry} />
         </VStack>
       </Card>
+
+      <MissionCard student={student} />
 
       {!isFresh && (
         <VStack gap={3}>

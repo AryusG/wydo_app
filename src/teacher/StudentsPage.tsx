@@ -16,6 +16,7 @@ import {CohortEditor} from './CohortEditor';
 import {StudentProfile, type ProfileTab} from './StudentProfile';
 import {enrolmentOf} from '../data/sales';
 import {certificatesOf} from '../data/record';
+import {guaranteeOf, isOnMissions, missionSettingsOf, tallyOf} from '../data/missions';
 
 export function StudentsPage({onPreview}: {onPreview: (studentId: string) => void}) {
   const {data, update, reset} = useStore();
@@ -68,15 +69,20 @@ export function StudentsPage({onPreview}: {onPreview: (studentId: string) => voi
             const isWaiting = enrolment?.status === 'waiting' && !enrolment.cancelledAt;
             const certs = certificatesOf(data, student.id).length;
             const certText = certs ? ` · ${certs} certificate${certs === 1 ? '' : 's'}` : '';
+            const missions = missionSettingsOf(data);
+            const tally = missions.isOn && isOnMissions(student) ? tallyOf(missions, student) : null;
+            const missionText = tally ? ` · missions ${tally.done}/${tally.due}` : '';
+            const wantsRefund = missions.isOn && guaranteeOf(missions, student).kind === 'requested';
             return (
               <Item
                 key={student.id}
                 label={student.name}
-                description={`${cohort} · ${where}${limited}${certText}`}
+                description={`${cohort} · ${where}${limited}${certText}${missionText}`}
                 startContent={<Avatar name={student.name} size="md" tooltip={false} />}
                 endContent={
                   <HStack gap={2}>
                     <Button size="sm" variant="ghost" label="Preview" onClick={() => onPreview(student.id)} />
+                    {wantsRefund && <Button size="sm" variant="ghost" label="Refund asked" onClick={() => open(student.id, 'missions')} />}
                     {isWaiting && (
                       <Button size="sm" variant="ghost" label="Waiting to pay" onClick={() => open(student.id, 'billing')} />
                     )}

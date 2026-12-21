@@ -13,6 +13,8 @@ export function videoSource(url: string): Source {
   const link = url.trim();
   if (!link) return {kind: 'none'};
   if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(link)) return {kind: 'file', src: link};
+  // A video picked on this device (an object URL). Plays straight from the file.
+  if (link.startsWith('blob:')) return {kind: 'file', src: link};
   const youtube = link.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
   if (youtube) return {kind: 'embed', src: `https://www.youtube.com/embed/${youtube[1]}?rel=0`};
   const vimeo = link.match(/vimeo\.com\/(?:video\/)?(\d+)/);

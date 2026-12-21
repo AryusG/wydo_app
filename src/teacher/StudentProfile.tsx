@@ -11,8 +11,9 @@ import {useStore} from '../data/store';
 import {AccessEditor} from './AccessEditor';
 import {StudentBilling, StudentContact} from './StudentBilling';
 import {StudentRecordPanel} from './admin/Records';
+import {StudentMissions} from './admin/Missions';
 
-export type ProfileTab = 'access' | 'progress' | 'billing' | 'contact';
+export type ProfileTab = 'access' | 'progress' | 'missions' | 'billing' | 'contact';
 
 /**
  * One place for everything about a student: what they can see (Access), their record and certificates (Progress),
@@ -34,11 +35,13 @@ export function StudentProfile({studentId, initialTab = 'access', onClose, onPre
           <TabList value={tab} onChange={v => setTab(v as ProfileTab)} layout="fill" edge="bleed" hasDivider>
             <Tab value="access" label="Access" />
             <Tab value="progress" label="Progress" />
+            <Tab value="missions" label="Missions" />
             <Tab value="billing" label="Billing" />
             <Tab value="contact" label="Contact" />
           </TabList>
           {tab === 'access' && <AccessEditor key={student.id} studentId={student.id} onRemoved={onClose} />}
           {tab === 'progress' && <StudentRecordPanel key={student.id} studentId={student.id} />}
+          {tab === 'missions' && <StudentMissions key={student.id} studentId={student.id} />}
           {tab === 'billing' && <StudentBilling key={student.id} studentId={student.id} />}
           {tab === 'contact' && <StudentContact key={student.id} studentId={student.id} />}
           {onPreview && (

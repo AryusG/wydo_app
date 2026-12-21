@@ -1,3 +1,4 @@
+import type {Guarantee, MissionSettings, MissionWeek} from './missions';
 import type {Sales} from './sales';
 
 /**
@@ -145,6 +146,12 @@ export type Student = {
   timezone?: string;
   /** Parent or guardian, for students under 18. */
   parent?: {name: string; email: string; phone: string};
+  /** When week 1 of their weekly missions began (ms). Unset: when they joined. */
+  missionsStartAt?: number;
+  /** Their goal and video for each week. */
+  missions?: MissionWeek[];
+  /** Where they stand with the money-back guarantee and the reward call. */
+  guarantee?: Guarantee;
 };
 
 /** How hard one part of the final level felt. */
@@ -301,6 +308,8 @@ export type AppData = {
   pricing: Pricing;
   /** Plans, extras and enrolments. Missing in data saved before it existed: use salesOf(). */
   sales?: Sales;
+  /** Weekly missions and the guarantee. Missing in older saved data: use missionSettingsOf(). */
+  missionSettings?: MissionSettings;
   /** Commission (percent of each payment, every month they stay) a student earns for friends they invite. 0: off. */
   affiliateRate: number;
   events: CallEvent[];
