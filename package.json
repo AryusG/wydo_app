@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "sync:stripe": "cp src/payments/catalog.ts supabase/functions/stripe-checkout/catalog.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.30",

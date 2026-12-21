@@ -13,6 +13,6 @@ export const challenge = {
   count: 10,
   /** Seconds per note. Running out of time counts as a miss. */
   secondsPerNote: 8,
-  /** Where "Continue" goes after a pass. Empty: the button is hidden. Will be the plans page. */
-  nextUrl: '',
+  /** Where "Continue" goes after a pass. Empty: the button is hidden. */
+  nextUrl: '/checkout',
 };

@@ -105,7 +105,7 @@ export function Plans() {
         />
       </VStack>
 
-      <Text type="supporting" color="secondary">Prototype: no payments are taken. Real payments would run through Stripe.</Text>
+      <Text type="supporting" color="secondary">Checkout (/checkout) charges through Stripe in test mode, using the price list in src/payments/catalog.ts. Changing a price here doesn't change what Stripe charges yet.</Text>
     </VStack>
   );
 }
