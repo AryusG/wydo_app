@@ -12,6 +12,7 @@ import {firstName} from '../data/access';
 import {currentPlan, easierOf, isLearned, isStep, lastTry, learnable, learnedCount, nodeById, stepOf, stepsOf, suggestPlan, tagsOf, type Skill} from '../data/skills';
 import {NodePreview, TagRow} from '../shared/NodePreview';
 import {useStore} from '../data/store';
+import {useIsReadOnly} from '../data/readOnly';
 import type {Feel, Student} from '../data/types';
 import {Confetti} from '../guide/Confetti';
 import {Guide} from '../guide/Guide';
@@ -27,13 +28,21 @@ import {FocusScreen} from './FocusScreen';
  */
 export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Student; onTry: () => void; onOpenMap: () => void; onLearn: (lessonId: string) => void}) {
   const {data} = useStore();
+  const isReadOnly = useIsReadOnly();
   const tried = lastTry(student);
   const plan = currentPlan(data, student).map(id => nodeById(data, id)).filter((s): s is Skill => s != null);
   const isFresh = student.learnMode === 'try' && !tried;
   const total = learnable(data).length;
   const learned = learnedCount(data, student);
 
-  const line = isFresh
+  const name = firstName(student.name);
+  const line = isReadOnly
+    ? tried
+      ? `This is what ${name} is working on now, picked from their last try at the final level. Tap any of it to see the lesson.`
+      : learned > 0
+        ? `Here's what ${name} is working on next. Tap any of it to see the lesson.`
+        : `${name} is at the start. Tap "Show map" to see everything they'll learn on the way to the goal.`
+    : isFresh
     ? `Let's see where you are, ${firstName(student.name)}. Have a go at the real thing first. It's meant to be hard.`
     : tried
       ? 'This is what stood between you and the final level last time. Knock these out, then try again.'
@@ -51,22 +60,22 @@ export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Studen
             </Center>
             <StackItem size="fill">
               <VStack gap={0.5}>
-                <Text type="supporting" weight="semibold" color="accent">Your goal</Text>
+                <Text type="supporting" weight="semibold" color="accent">{isReadOnly ? `${name}'s goal` : 'Your goal'}</Text>
                 <Heading level={2}>{data.outcome.title}</Heading>
               </VStack>
             </StackItem>
           </HStack>
           <Text color="secondary">
-            {tried ? `Last try ${timeAgo(tried.at)}. ${learned} of ${total} topics learned so far.` : 'This is the final level. Everything else is here to get you to it.'}
+            {tried ? `Last try ${timeAgo(tried.at)}. ${learned} of ${total} topics learned so far.` : isReadOnly ? `${learned} of ${total} topics learned so far.` : 'This is the final level. Everything else is here to get you to it.'}
           </Text>
-          <Button variant={isFresh ? 'primary' : 'secondary'} size="lg" width="100%" label={tried ? 'Try the final level again' : 'Try the final level'} onClick={onTry} />
+          {!isReadOnly && <Button variant={isFresh ? 'primary' : 'secondary'} size="lg" width="100%" label={tried ? 'Try the final level again' : 'Try the final level'} onClick={onTry} />}
         </VStack>
       </Card>
 
-      {!isFresh && (
+      {(!isFresh || isReadOnly) && (
         <VStack gap={3}>
           <HStack hAlign="between" vAlign="center">
-            <Heading level={3}>Your plan</Heading>
+            <Heading level={3}>{isReadOnly ? `${name}'s plan` : 'Your plan'}</Heading>
             <Button variant="ghost" size="sm" icon={<Icon icon={MapIcon} />} label="Show map" onClick={onOpenMap} />
           </HStack>
           {plan.length === 0 ? (
@@ -91,7 +100,7 @@ export function PlanToday({student, onTry, onOpenMap, onLearn}: {student: Studen
           )}
         </VStack>
       )}
-      {isFresh && (
+      {isFresh && !isReadOnly && (
         <HStack hAlign="center">
           <Button variant="ghost" icon={<Icon icon={MapIcon} />} label="See everything you'll learn" onClick={onOpenMap} />
         </HStack>

@@ -12,6 +12,9 @@ import {Nova} from '../guide/Nova';
 import {firstName, lookOf} from '../data/access';
 import {findStudent, hasCommunity, visibleCourses} from '../data/access';
 import {useStore} from '../data/store';
+import {useIsReadOnly} from '../data/readOnly';
+import {Center} from '@astryxdesign/core/Center';
+import {Guide} from '../guide/Guide';
 import {CommunityBoard} from '../shared/CommunityBoard';
 import {BellDotIcon, BellIcon, ChatIcon, HomeIcon, PeopleIcon, CalendarIcon} from '../shared/icons';
 import {unreadCount} from '../data/notifications';
@@ -43,9 +46,26 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   const [outcomeScreen, setOutcomeScreen] = useState<'try' | 'interview' | 'map' | null>(null);
   const [isRecordOpen, setIsRecordOpen] = useState(false);
   const isWide = useMediaQuery('(min-width: 768px)');
+  const isReadOnly = useIsReadOnly();
   const student = findStudent(data, studentId);
   if (!student) return null;
 
+  if (!student.isOnboarded && isReadOnly) {
+    // A parent can't do the student's first steps for them.
+    return (
+      <Layout
+        contentWidth={520}
+        header={previewBar ?? undefined}
+        content={
+          <LayoutContent padding={5}>
+            <Center height="70vh">
+              <Guide mood="believe" line={`${firstName(student.name)} hasn't started yet. Once they've set up their account, you'll see everything they're learning here.`} />
+            </Center>
+          </LayoutContent>
+        }
+      />
+    );
+  }
   if (!student.isOnboarded) {
     return (
       <Onboarding
@@ -100,7 +120,7 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   // Stages are off for now (Verdy, 2026-12-20), so the stage-unlock screen is skipped.
 
   const newCert = (data.certificates ?? []).find(c => c.studentId === student.id && !c.isSeen);
-  if (newCert) {
+  if (newCert && !isReadOnly) {
     return (
       <CertificateMoment
         cert={newCert}
@@ -111,7 +131,8 @@ export function StudentApp({studentId, isPreview}: {studentId: string; isPreview
   }
 
   const courseCount = visibleCourses(data, student).length;
-  const canSeeCommunity = hasCommunity(data, student);
+  // Parents don't see the community: it holds other students' posts.
+  const canSeeCommunity = hasCommunity(data, student) && !isReadOnly;
   const hasCalls = eventsFor(data, student.cohortId).some(e => !isOver(e));
   const tabs: {id: TabId; label: string; icon: typeof HomeIcon}[] = [
     {id: 'today', label: 'Today', icon: HomeIcon},

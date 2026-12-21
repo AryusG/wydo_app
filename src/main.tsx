@@ -7,12 +7,15 @@ import './globals.css';
 /*
  * Two pages, loaded separately so the public challenge page stays small:
  * - /challenge (or #/challenge in the preview): the sign-up challenge, no login.
+ * - /checkout: plans and extras, paid through Stripe Checkout (test mode).
  * - everything else: the app.
  */
 const App = lazy(() => import('./App'));
 const ChallengePage = lazy(() => import('./challenge/ChallengePage').then(m => ({default: m.ChallengePage})));
+const CheckoutPage = lazy(() => import('./checkout/CheckoutPage').then(m => ({default: m.CheckoutPage})));
 
-const isChallengePath = () => window.location.pathname.replace(/\/+$/, '') === '/challenge';
+const path = () => window.location.pathname.replace(/\/+$/, '');
+const isChallengePath = () => path() === '/challenge';
 const isChallengeHash = () => window.location.hash === '#/challenge';
 
 function Root() {
@@ -22,6 +25,13 @@ function Root() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+  if (path() === '/checkout') {
+    return (
+      <Theme theme={themes[defaultThemeSlug]} mode="light">
+        <CheckoutPage />
+      </Theme>
+    );
+  }
   if (isChallengePath()) {
     return (
       <Theme theme={themes[defaultThemeSlug]} mode="light">

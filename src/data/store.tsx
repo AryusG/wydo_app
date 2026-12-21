@@ -29,7 +29,7 @@ export function newId(prefix: string): string {
   return `${prefix}${Math.random().toString(36).slice(2, 9)}`;
 }
 
-type Store = {
+export type Store = {
   data: AppData;
   update: (recipe: (draft: AppData) => void) => void;
   updateStudent: (id: string, recipe: (student: Student) => void) => void;
@@ -38,7 +38,7 @@ type Store = {
   reset: () => void;
 };
 
-const StoreContext = createContext<Store | null>(null);
+export const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({children}: {children: ReactNode}) {
   const [data, setData] = useState<AppData>(load);
@@ -100,4 +100,26 @@ export function useStore(): Store {
   const store = useContext(StoreContext);
   if (!store) throw new Error('useStore must be used inside StoreProvider');
   return store;
+}
+
+/**
+ * After a Stripe checkout comes back paid, record it in this browser's saved
+ * data (the app has no database yet). Marks the student's waiting enrolment
+ * for that plan as paid, or logs a bought extra. Returns true if anything changed.
+ */
+export function recordStripePayment(p: {studentId: string | null; item: 'plan' | 'extra'; itemId: string; amount: number; sessionId: string}): boolean {
+  if (!p.studentId) return false;
+  const data = load();
+  if (!data.sales || !findStudent(data, p.studentId)) return false;
+  if (p.item === 'plan') {
+    const e = [...data.sales.enrolments].reverse().find(x => x.studentId === p.studentId && x.planId === p.itemId);
+    if (!e || e.status === 'paid') return false;
+    Object.assign(e, {status: 'paid', paidAt: Date.now()});
+  } else {
+    const id = `pu-${p.sessionId.slice(-12)}`;
+    if (data.sales.purchases.some(x => x.id === id)) return false;
+    data.sales.purchases.push({id, studentId: p.studentId, extraId: p.itemId, price: p.amount, isFree: false, createdAt: Date.now()});
+  }
+  save(data);
+  return true;
 }

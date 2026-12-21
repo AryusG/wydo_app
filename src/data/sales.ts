@@ -1,10 +1,11 @@
+import {EXTRAS, PLANS} from '../payments/catalog';
 import type {AppData, Student} from './types';
 
 /**
  * Selling WYDO: the plans a sales rep can put a family on, the paid extras
  * (1:1 calls, video reviews), and a record of who was enrolled how.
- * Prototype only: nothing here takes money or sends email. Real payments
- * would run through Stripe (test mode until launch).
+ * Payments run through Stripe Checkout in test mode (see src/payments/).
+ * Nothing here sends email yet.
  */
 
 /** A plan: an optional one-off payment up front, then an optional monthly subscription. */
@@ -65,17 +66,9 @@ export const COHORT_SIZE = 8;
 export const CHECKOUT_URL = 'https://app.wydo.uk/checkout';
 
 export const defaultSales: Sales = {
-  plans: [
-    {id: 'pl-challenge', name: '12-week challenge', summary: 'A cohort of 8, one showpiece, weekly feedback.', upfront: 450, upfrontMonths: 3, monthly: 39, freeSessions: 1, isOn: true},
-    {id: 'pl-monthly', name: 'Monthly', summary: 'Every course at your own pace. Cancel any time.', upfront: 0, upfrontMonths: 0, monthly: 49, freeSessions: 1, isOn: true},
-    {id: 'pl-mentor', name: 'Challenge + mentoring', summary: 'The challenge plus four 1:1 calls with a teacher.', upfront: 750, upfrontMonths: 3, monthly: 69, freeSessions: 4, isOn: true},
-  ],
-  extras: [
-    {id: 'ex-30', kind: 'session', name: '1:1 lesson', minutes: 30, price: 35},
-    {id: 'ex-60', kind: 'session', name: '1:1 lesson', minutes: 60, price: 60},
-    {id: 'ex-rv2', kind: 'review', name: 'Video review', minutes: 2, price: 15},
-    {id: 'ex-rv5', kind: 'review', name: 'Video review', minutes: 5, price: 25},
-  ],
+  // Same prices Stripe charges (src/payments/catalog.ts).
+  plans: PLANS.map(p => ({...p, isOn: true})),
+  extras: EXTRAS.map(e => ({...e})),
   hasStageReward: true,
   enrolments: [],
   purchases: [],
