@@ -16,13 +16,14 @@ import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {themes, defaultThemeSlug} from './astryx-themes';
 import {EXAMPLE_STUDENT_ID, findStudent, firstName} from './data/access';
 import {StoreProvider, useStore} from './data/store';
+import {ReadOnly} from './data/readOnly';
 import {StudentApp} from './student/StudentApp';
 import {PreviewBarContext} from './student/previewBar';
 import './guide/motion.css';
 import {AccessEditor} from './teacher/AccessEditor';
 import {TeacherApp} from './teacher/TeacherApp';
 
-type Mode = 'admin' | 'student';
+type Mode = 'admin' | 'student' | 'parent';
 
 function ModeSwitch({mode, onChange}: {mode: Mode; onChange: (mode: Mode) => void}) {
   const isNarrow = useMediaQuery('(max-width: 600px)');
@@ -30,6 +31,7 @@ function ModeSwitch({mode, onChange}: {mode: Mode; onChange: (mode: Mode) => voi
     <SegmentedControl label="View" value={mode} onChange={value => onChange(value as Mode)}>
       <SegmentedControlItem value="admin" label={isNarrow ? 'Admin' : 'Admin view'} />
       <SegmentedControlItem value="student" label={isNarrow ? 'Student' : 'Student view'} />
+      <SegmentedControlItem value="parent" label={isNarrow ? 'Parent' : 'Parent view'} />
     </SegmentedControl>
   );
 }
@@ -50,7 +52,7 @@ function Root() {
     <ModeSwitch
       mode={mode}
       onChange={next => {
-        if (next === 'student') setStudentId(EXAMPLE_STUDENT_ID);
+        if (next !== 'admin' && mode === 'admin') setStudentId(EXAMPLE_STUDENT_ID);
         setMode(next);
       }}
     />
@@ -59,7 +61,7 @@ function Root() {
   if (mode === 'admin' || !findStudent(data, activeId)) return <TeacherApp modeSwitch={modeSwitch} onPreview={preview} />;
   return (
     <>
-      <PreviewFrame studentId={activeId} onStudentChange={setStudentId} onOpenAccess={() => setIsAccessOpen(true)} modeSwitch={modeSwitch} />
+      <PreviewFrame studentId={activeId} isParent={mode === 'parent'} onStudentChange={setStudentId} onOpenAccess={() => setIsAccessOpen(true)} modeSwitch={modeSwitch} />
       <BottomSheet label="Student access" isOpen={isAccessOpen} onOpenChange={setIsAccessOpen} height="tall" padding={5}>
         <VStack gap={5}>
           <HStack hAlign="between" vAlign="center">
@@ -77,7 +79,7 @@ function Root() {
  * The student view as the admin sees it: a slim bar saying whose view this is,
  * a way to switch to a real student (or back), and their access.
  */
-function PreviewFrame({studentId, onStudentChange, onOpenAccess, modeSwitch}: {studentId: string; onStudentChange: (id: string) => void; onOpenAccess: () => void; modeSwitch: ReactNode}) {
+function PreviewFrame({studentId, isParent, onStudentChange, onOpenAccess, modeSwitch}: {studentId: string; isParent: boolean; onStudentChange: (id: string) => void; onOpenAccess: () => void; modeSwitch: ReactNode}) {
   const {data} = useStore();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const student = findStudent(data, studentId);
@@ -87,9 +89,9 @@ function PreviewFrame({studentId, onStudentChange, onOpenAccess, modeSwitch}: {s
     <Stack className="preview-bar" paddingInline={3} paddingBlockStart={2} paddingBlockEnd={4}>
       <HStack gap={2} vAlign="center">
         <StackItem size="fill">
-          <Button size="sm" variant="ghost" label={isExample ? 'Example' : firstName(student?.name ?? '')} tooltip="View as another student" onClick={() => setIsPickerOpen(true)} />
+          <Button size="sm" variant="ghost" label={`${isExample ? 'Example' : firstName(student?.name ?? '')}${isParent ? ', read only' : ''}`} tooltip={isParent ? 'Parent view, read only. Pick another student' : 'View as another student'} onClick={() => setIsPickerOpen(true)} />
         </StackItem>
-        <Button size="sm" label="Access" onClick={onOpenAccess} />
+        {!isParent && <Button size="sm" label="Access" onClick={onOpenAccess} />}
         {modeSwitch}
       </HStack>
     </Stack>
@@ -98,7 +100,7 @@ function PreviewFrame({studentId, onStudentChange, onOpenAccess, modeSwitch}: {s
       <HStack gap={2} vAlign="center">
         <StackItem size="fill">
           <Text type="supporting" weight="semibold" maxLines={1}>
-            {isExample ? 'Example student' : `Viewing as ${student?.name}`}
+            {isParent ? `Parent view of ${isExample ? 'the example student' : student?.name}. Read only.` : isExample ? 'Example student' : `Viewing as ${student?.name}`}
           </Text>
         </StackItem>
         {isExample ? (
@@ -106,14 +108,20 @@ function PreviewFrame({studentId, onStudentChange, onOpenAccess, modeSwitch}: {s
         ) : (
           <Button size="sm" variant="ghost" label="Back to example" onClick={() => onStudentChange(EXAMPLE_STUDENT_ID)} />
         )}
-        <Button size="sm" label="Access" onClick={onOpenAccess} />
+        {!isParent && <Button size="sm" label="Access" onClick={onOpenAccess} />}
         {modeSwitch}
       </HStack>
     </Stack>
   );
   return (
     <PreviewBarContext.Provider value={bar}>
-      <StudentApp key={studentId} studentId={studentId} isPreview />
+      {isParent ? (
+        <ReadOnly>
+          <StudentApp key={`parent-${studentId}`} studentId={studentId} isPreview />
+        </ReadOnly>
+      ) : (
+        <StudentApp key={studentId} studentId={studentId} isPreview />
+      )}
       <Dialog isOpen={isPickerOpen} onOpenChange={setIsPickerOpen} width={420} padding={5}>
         <VStack gap={4}>
           <DialogHeader title="View as another student" subtitle="You'll see exactly what they see. Their access only changes if you type CHANGE." onOpenChange={setIsPickerOpen} />

@@ -29,7 +29,7 @@ export function newId(prefix: string): string {
   return `${prefix}${Math.random().toString(36).slice(2, 9)}`;
 }
 
-type Store = {
+export type Store = {
   data: AppData;
   update: (recipe: (draft: AppData) => void) => void;
   updateStudent: (id: string, recipe: (student: Student) => void) => void;
@@ -38,7 +38,7 @@ type Store = {
   reset: () => void;
 };
 
-const StoreContext = createContext<Store | null>(null);
+export const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({children}: {children: ReactNode}) {
   const [data, setData] = useState<AppData>(load);
