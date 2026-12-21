@@ -5,8 +5,8 @@
  * sends a price, only an id, so nobody can change what they pay.
  *
  * It has no imports on purpose: the same file is copied into the Supabase
- * Edge Function (supabase/functions/stripe-checkout/catalog.ts). A test checks
- * the two copies are identical, so after editing this one run
+ * Edge Function (supabase/functions/stripe-checkout/ and stripe-webhook/). A test checks
+ * the copies are identical, so after editing this one run
  * `npm run sync:stripe` and redeploy the function.
  *
  * Amounts are in whole pounds here and turned into pence for Stripe.
@@ -57,6 +57,8 @@ export type CheckoutRequest = {
   email?: string;
   /** The app's student id, kept on the payment so it can be matched later. */
   studentId?: string;
+  /** The signed-in buyer's account id. Set by the server from their token, never by the browser. */
+  userId?: string;
   /** Where Stripe sends the buyer back to, e.g. https://app.wydo.uk */
   origin: string;
 };
@@ -111,6 +113,7 @@ export function checkoutParams(req: CheckoutRequest, now = new Date()): {params:
     p.client_reference_id = req.studentId.replace(/[^\w-]/g, '').slice(0, 200);
     p['metadata[student_id]'] = p.client_reference_id;
   }
+  if (req.userId) p['metadata[user_id]'] = req.userId;
   if (req.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.email)) p.customer_email = req.email;
 
   const line = (i: number, name: string, amount: number, monthly: boolean) => {
@@ -146,6 +149,7 @@ export function checkoutParams(req: CheckoutRequest, now = new Date()): {params:
   p.mode = 'subscription';
   p['subscription_data[metadata][item_id]'] = plan.id;
   if (req.studentId) p['subscription_data[metadata][student_id]'] = p.client_reference_id;
+  if (req.userId) p['subscription_data[metadata][user_id]'] = req.userId;
   if (plan.upfront > 0) {
     line(0, `${plan.name}: first ${plan.upfrontMonths} months`, plan.upfront, false);
     line(1, `${plan.name}: monthly`, plan.monthly, true);

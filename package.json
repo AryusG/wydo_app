@@ -10,7 +10,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
-    "sync:stripe": "cp src/payments/catalog.ts supabase/functions/stripe-checkout/catalog.ts"
+    "sync:stripe": "cp src/payments/catalog.ts supabase/functions/stripe-checkout/catalog.ts && cp src/payments/catalog.ts supabase/functions/stripe-webhook/catalog.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.30",

@@ -1,3 +1,4 @@
+import {supabase} from '../lib/supabase';
 import type {CheckoutRequest} from './catalog';
 
 /**
@@ -25,14 +26,22 @@ export type CheckoutStatus = {
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   if (!base) throw new Error('Payments are not connected in this build.');
+  // Signed in: send the user's token so the payment is tagged with their account.
+  const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+  const auth: Record<string, string> = session?.access_token ? {Authorization: `Bearer ${session.access_token}`} : {};
   const res = await fetch(`${base}/functions/v1/stripe-checkout`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json', ...(key ? {apikey: key} : {})},
+    headers: {'Content-Type': 'application/json', ...(key ? {apikey: key} : {}), ...auth} as Record<string, string>,
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({error: `Payment server error ${res.status}`}));
   if (!res.ok || data.error) throw new Error(data.error ?? `Payment server error ${res.status}`);
   return data as T;
+}
+
+/** Stops the monthly payments at the end of the paid time (or starts them again). Owner or admin only. */
+export function setMonthlyPayments(membershipId: string, isOn: boolean): Promise<{status: string; cancelAtPeriodEnd: boolean}> {
+  return call({action: isOn ? 'resume' : 'cancel', membershipId});
 }
 
 /** Makes a Stripe Checkout Session and returns its URL to send the buyer to. */

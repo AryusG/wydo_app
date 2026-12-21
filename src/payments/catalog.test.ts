@@ -1,5 +1,6 @@
 import mine from './catalog.ts?raw';
 import server from '../../supabase/functions/stripe-checkout/catalog.ts?raw';
+import webhook from '../../supabase/functions/stripe-webhook/catalog.ts?raw';
 import {describe, expect, it} from 'vitest';
 import {defaultSales} from '../data/sales';
 import {addMonths, checkoutParams, EXTRAS, isAllowedOrigin, PLANS} from './catalog';
@@ -14,6 +15,7 @@ const ok = (r: ReturnType<typeof checkoutParams>) => {
 describe('Stripe price list', () => {
   it('the Edge Function copy matches this file (run npm run sync:stripe)', () => {
     expect(server).toBe(mine);
+    expect(webhook).toBe(mine);
   });
 
   it('the app shows the same plans and prices Stripe charges', () => {
@@ -60,6 +62,10 @@ describe('Stripe price list', () => {
     expect(p.client_reference_id).toBe('st-ava');
     expect(p['metadata[item_id]']).toBe('pl-monthly');
     expect(p.customer_email).toBe('parent@example.com');
+    expect(p['metadata[user_id]']).toBeUndefined();
+    const signedIn = ok(checkoutParams({item: 'plan', id: 'pl-challenge', origin, userId: 'u-123'}, now));
+    expect(signedIn['metadata[user_id]']).toBe('u-123');
+    expect(signedIn['subscription_data[metadata][user_id]']).toBe('u-123');
     expect(p.success_url).toBe('https://app.wydo.uk/checkout?session_id={CHECKOUT_SESSION_ID}');
     expect(p.cancel_url).toBe('https://app.wydo.uk/checkout?cancelled=1&plan=pl-monthly');
   });
