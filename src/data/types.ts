@@ -145,6 +145,8 @@ export type Student = {
   timezone?: string;
   /** Parent or guardian, for students under 18. */
   parent?: {name: string; email: string; phone: string};
+  /** A parent agreed the student may share passed recordings with their class (needed under 18). */
+  parentConsent?: boolean;
 };
 
 /** How hard one part of the final level felt. */

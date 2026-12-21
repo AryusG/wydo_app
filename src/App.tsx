@@ -1,4 +1,8 @@
-import {useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {Banner} from '@astryxdesign/core/Banner';
+import {Card} from '@astryxdesign/core/Card';
+import {Center} from '@astryxdesign/core/Center';
+import {Spinner} from '@astryxdesign/core/Spinner';
 import {BottomSheet} from '@astryxdesign/core/BottomSheet';
 import {Button} from '@astryxdesign/core/Button';
 import {Heading} from '@astryxdesign/core/Heading';
@@ -16,6 +20,11 @@ import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {themes, defaultThemeSlug} from './astryx-themes';
 import {EXAMPLE_STUDENT_ID, findStudent, firstName} from './data/access';
 import {StoreProvider, useStore} from './data/store';
+import {loadRemote, saveRemote} from './data/remote';
+import type {AppData} from './data/types';
+import {supabase} from './lib/supabase';
+import {AuthPage, NewPasswordPage} from './auth/AuthPage';
+import {AuthProvider, useAuth} from './auth/session';
 import {StudentApp} from './student/StudentApp';
 import {PreviewBarContext} from './student/previewBar';
 import './guide/motion.css';
@@ -148,12 +157,141 @@ function PreviewFrame({studentId, onStudentChange, onOpenAccess, modeSwitch}: {s
   );
 }
 
-export default function App() {
+const fullPage: CSSProperties = {minHeight: '100dvh', backgroundColor: 'var(--color-background-body)'};
+const toastStyle: CSSProperties = {position: 'fixed', insetInline: 0, bottom: 'var(--spacing-5)', zIndex: 50, pointerEvents: 'none'};
+
+function Loading() {
   return (
-    <Theme theme={themes[defaultThemeSlug]} mode="light">
+    <Center axis="both" style={fullPage}>
+      <Spinner label="Loading" />
+    </Center>
+  );
+}
+
+/** A full-page message with a way out, for accounts that can't open anything yet. */
+function Message({title, text}: {title: string; text: string}) {
+  const auth = useAuth();
+  return (
+    <Center axis="both" padding={6} style={fullPage}>
+      <Card padding={8} width={420}>
+        <VStack gap={4}>
+          <Heading level={2}>{title}</Heading>
+          <Text color="secondary">{text}</Text>
+          <HStack>
+            <Button label="Sign out" variant="secondary" onClick={() => void auth.signOut()} />
+          </HStack>
+        </VStack>
+      </Card>
+    </Center>
+  );
+}
+
+/**
+ * Loads the signed-in user's data from Supabase and saves changes back,
+ * a moment after each one so typing doesn't send a write per key.
+ */
+function LiveData({children}: {children: ReactNode}) {
+  const auth = useAuth();
+  const isAdmin = auth.profile?.role === 'admin';
+  const [initial, setInitial] = useState<AppData | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const base = useRef<AppData | null>(null);
+  const pending = useRef<AppData | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isSaving = useRef(false);
+
+  useEffect(() => {
+    loadRemote(supabase!, isAdmin)
+      .then(data => {
+        base.current = data;
+        setInitial(data);
+      })
+      .catch((e: Error) => setLoadError(e.message));
+  }, [isAdmin]);
+
+  const flush = useCallback(async () => {
+    if (isSaving.current || !pending.current || !base.current) return;
+    const next = pending.current;
+    isSaving.current = true;
+    try {
+      await saveRemote(supabase!, base.current, next, {isAdmin, myStudentId: auth.studentId});
+      base.current = next;
+      setSaveError(null);
+    } catch (e) {
+      // Keep the last saved version as the base, so the next change retries this one too.
+      setSaveError((e as {message?: string}).message ?? 'Could not save.');
+    } finally {
+      isSaving.current = false;
+      if (pending.current !== base.current) timer.current = setTimeout(flush, 700);
+    }
+  }, [isAdmin, auth.studentId]);
+
+  const onChange = useCallback(
+    (_prev: AppData, next: AppData) => {
+      pending.current = next;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(flush, 700);
+    },
+    [flush],
+  );
+
+  // Don't lose the last change when the tab closes.
+  useEffect(() => {
+    const onHide = () => void flush();
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [flush]);
+
+  if (loadError) return <Message title="Couldn’t load your school" text={`Check your connection and reload. (${loadError})`} />;
+  if (!initial) return <Loading />;
+  return (
+    <StoreProvider persistence={{initial, onChange}}>
+      {children}
+      {saveError && (
+        <Center style={toastStyle}>
+          <Banner status="error" title="Couldn’t save your last change" description={`It will try again with your next change. (${saveError})`} />
+        </Center>
+      )}
+    </StoreProvider>
+  );
+}
+
+/** A signed-in student sees only their own app. */
+function StudentRoot() {
+  const auth = useAuth();
+  const {data} = useStore();
+  if (!auth.studentId || !findStudent(data, auth.studentId)) {
+    return <Message title="Your account is ready" text="We couldn’t find your student place yet. If you’ve just paid, give it a minute and reload, or reply to your welcome email and we’ll sort it out." />;
+  }
+  return <StudentApp studentId={auth.studentId} isPreview={false} onSignOut={() => void auth.signOut()} />;
+}
+
+function Gate() {
+  const auth = useAuth();
+  if (auth.isLoading) return <Loading />;
+  if (auth.isRecovering) return <NewPasswordPage />;
+  if (!auth.profile) return <AuthPage />;
+  if (auth.mode === 'demo') {
+    return (
       <StoreProvider>
         <Root />
       </StoreProvider>
+    );
+  }
+  if (auth.profile.role === 'parent') {
+    // The parent view (src/parent/ParentApp, launch work) plugs in here with auth.childIds.
+    return <Message title="Parent view is on its way" text="Soon you’ll see your child’s progress here. For now, ask your teacher for an update." />;
+  }
+  return <LiveData>{auth.profile.role === 'admin' ? <Root /> : <StudentRoot />}</LiveData>;
+}
+
+export default function App() {
+  return (
+    <Theme theme={themes[defaultThemeSlug]} mode="light">
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
     </Theme>
   );
 }
