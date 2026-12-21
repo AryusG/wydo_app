@@ -6,12 +6,13 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {HStack, Stack, StackItem, VStack} from '@astryxdesign/core/Stack';
 import {Affiliates} from './Affiliates';
 import {Challenge} from './Challenge';
+import {Emails} from './Emails';
 import {Enrol} from './Enrol';
 import {Invite} from './Invite';
 import {Plans} from './Plans';
 import {Pricing} from './Pricing';
 
-type Section = 'enrol' | 'plans' | 'challenge' | 'invite' | 'pricing' | 'affiliates';
+type Section = 'enrol' | 'plans' | 'challenge' | 'invite' | 'pricing' | 'affiliates' | 'emails';
 const sections: {id: Section; label: string}[] = [
   {id: 'enrol', label: 'Add student'},
   {id: 'plans', label: 'Plans'},
@@ -19,6 +20,7 @@ const sections: {id: Section; label: string}[] = [
   {id: 'invite', label: 'Invite'},
   {id: 'pricing', label: 'Pricing'},
   {id: 'affiliates', label: 'Affiliates'},
+  {id: 'emails', label: 'Emails'},
 ];
 
 /** Selling and enrolling: add a student on a call, plans, invite link, pricing and affiliates. A sidebar on wide screens. */
@@ -33,6 +35,7 @@ export function AdminPage() {
       {section === 'invite' && <Invite />}
       {section === 'pricing' && <Pricing />}
       {section === 'affiliates' && <Affiliates />}
+      {section === 'emails' && <Emails />}
     </>
   );
   if (!isWide) {

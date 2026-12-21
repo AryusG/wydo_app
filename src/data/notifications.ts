@@ -6,7 +6,8 @@ import type {AppData, Student} from './types';
 export type Notice = {
   id: string;
   at: number;
-  kind: 'call' | 'reply' | 'win' | 'post';
+  /** Worked out from the demo data, or stored in Supabase (see src/notifications/api.ts). */
+  kind: 'call' | 'reply' | 'win' | 'post' | 'welcome' | 'receipt' | 'payment_failed' | 'recording_reviewed' | 'practice_reminder' | 'call_reminder' | 'general';
   /** Who it's from, for the face: a student id, 'teacher', or null for the app. */
   fromId: string | null;
   text: string;
